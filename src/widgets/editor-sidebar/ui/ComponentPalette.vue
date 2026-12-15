@@ -46,9 +46,10 @@
                 editor.tool === 'component' &&
                 editor.armedComponentId === component.id,
             }"
-            :aria-pressed="editor.tool === 'component' &&
+            :aria-pressed="
+              editor.tool === 'component' &&
               editor.armedComponentId === component.id
-              "
+            "
             :title="`${component.description} Кликните, затем укажите место на холсте, или перетащите. Первый вывод встанет в указанную точку.`"
             draggable="true"
             @click="editor.armComponent(component.id)"
@@ -174,7 +175,7 @@ function handleDragStart(event: DragEvent, componentId: string): void {
   margin-block-end: 0.6rem;
 }
 
-.component-palette__group+.component-palette__group {
+.component-palette__group + .component-palette__group {
   margin-block-start: 0.75rem;
 }
 

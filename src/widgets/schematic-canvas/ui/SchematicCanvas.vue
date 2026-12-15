@@ -805,11 +805,11 @@ function placementPoint(raw: Point): Point {
     );
     const linePoint = current
       ? findNearestVisibleTracePoint(
-        current.elements,
-        current.settings.chamferMm,
-        raw,
-        options.thresholdMm,
-      )
+          current.elements,
+          current.settings.chamferMm,
+          raw,
+          options.thresholdMm,
+        )
       : null;
     if (pointTarget) {
       return pointTarget;

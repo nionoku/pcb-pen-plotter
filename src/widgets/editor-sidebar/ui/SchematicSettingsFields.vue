@@ -1,8 +1,5 @@
 <template>
-  <form
-    class="settings-form"
-    @submit.prevent
-  >
+  <div class="settings-fields">
     <fieldset class="settings-fieldset">
       <legend>Плата</legend>
       <NumberField
@@ -11,7 +8,7 @@
         :min="1"
         :max="1000"
         :step="1"
-        @update:model-value="editor.updateSettings({ widthMm: $event })"
+        @update:model-value="update({ widthMm: $event })"
       />
       <NumberField
         :model-value="settings.heightMm"
@@ -19,7 +16,7 @@
         :min="1"
         :max="1000"
         :step="1"
-        @update:model-value="editor.updateSettings({ heightMm: $event })"
+        @update:model-value="update({ heightMm: $event })"
       />
       <NumberField
         :model-value="settings.gridMm"
@@ -27,7 +24,7 @@
         :min="0.1"
         :max="50"
         :step="0.01"
-        @update:model-value="editor.updateSettings({ gridMm: $event })"
+        @update:model-value="update({ gridMm: $event })"
       />
       <label
         class="checkbox"
@@ -51,7 +48,7 @@
         :min="0.05"
         :max="20"
         :step="0.05"
-        @update:model-value="editor.updateSettings({ traceWidthMm: $event })"
+        @update:model-value="update({ traceWidthMm: $event })"
       />
       <NumberField
         :model-value="settings.pinDiameterMm"
@@ -60,7 +57,7 @@
         :max="20"
         :step="0.05"
         hint="Внешний диаметр площадки; отверстие — 50%."
-        @update:model-value="editor.updateSettings({ pinDiameterMm: $event })"
+        @update:model-value="update({ pinDiameterMm: $event })"
       />
       <NumberField
         :model-value="settings.silkWidthMm"
@@ -68,60 +65,48 @@
         :min="0.05"
         :max="5"
         :step="0.05"
-        @update:model-value="editor.updateSettings({ silkWidthMm: $event })"
-      />
-      <NumberField
-        :model-value="settings.chamferMm"
-        label="Фаска углов, мм"
-        :min="0"
-        :max="100"
-        :step="0.1"
-        hint="0 — без фаски. Срезает внутренние углы трасс; у прямых углов срез идёт под 45°. Индивидуальная фаска угла задаётся перетаскиванием его маркера у выбранной линии."
-        @update:model-value="editor.updateSettings({ chamferMm: $event })"
-      />
-      <NumberField
-        :model-value="settings.textSizeMm"
-        label="Размер новых надписей, мм"
-        :min="0.2"
-        :max="50"
-        :step="0.1"
-        @update:model-value="editor.updateSettings({ textSizeMm: $event })"
+        @update:model-value="update({ silkWidthMm: $event })"
       />
     </fieldset>
-    <p class="hint settings-form__hint">
-      Изменения применяются сразу и сохраняются в OPFS.
-    </p>
-  </form>
+  </div>
 </template>
 
 <script setup lang="ts">
 /**
- * @fileoverview Параметры платы и элементов.
+ * @fileoverview Поля параметров платы и элементов.
  */
 
-import { computed, useId } from 'vue';
+import { useId } from 'vue';
 
-import { createDefaultSchematicSettings } from '@/entities/schematic/model/defaults';
-import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
+import type { SchematicSettings } from '@/entities/schematic/model/types';
 import NumberField from '@/shared/ui/NumberField/NumberField.vue';
 
-const editor = useEditorStore();
+interface SchematicSettingsFieldsProps {
+  settings: SchematicSettings;
+}
+
+defineProps<SchematicSettingsFieldsProps>();
+
+const emit = defineEmits<{
+  'update:settings': [patch: Partial<SchematicSettings>];
+}>();
+
 const snapId = `editor-snap-${useId()}`;
 
-const settings = computed(
-  () => editor.activeSchematic?.settings ?? createDefaultSchematicSettings(),
-);
+function update(patch: Partial<SchematicSettings>): void {
+  emit('update:settings', patch);
+}
 
 function onSnapChange(event: Event): void {
   const target = event.target;
   if (target instanceof HTMLInputElement) {
-    editor.updateSettings({ snapToGrid: target.checked });
+    update({ snapToGrid: target.checked });
   }
 }
 </script>
 
 <style scoped>
-.settings-form {
+.settings-fields {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
@@ -145,9 +130,5 @@ function onSnapChange(event: Event): void {
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-.settings-form__hint {
-  margin-block-start: 0;
 }
 </style>
