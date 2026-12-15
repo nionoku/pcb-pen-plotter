@@ -1365,14 +1365,52 @@ function handleWheel(event: WheelEvent): void {
   }
 }
 
-function handleDoubleClick(): void {
+function centerViewOnElement(elementId: string): void {
+  const current = schematic.value;
+  if (!current) {
+    return;
+  }
+  const element = current.elements.find(
+    candidate => candidate.id === elementId,
+  );
+  if (!element) {
+    return;
+  }
+  const bounds = getElementBounds(element, current);
+  if (!bounds) {
+    return;
+  }
+  viewState.centerX = (bounds.minX + bounds.maxX) / 2;
+  viewState.centerY = (bounds.minY + bounds.maxY) / 2;
+}
+
+function handleDoubleClick(event: MouseEvent): void {
   if (
     editor.tool === 'trace' &&
     activeTrace.value &&
     activeTrace.value.length >= 2
   ) {
     finishTrace();
+    return;
   }
+  if (editor.tool !== 'select') {
+    return;
+  }
+  const current = schematic.value;
+  const board = toBoard(event);
+  if (!current || !board) {
+    return;
+  }
+  const hitId = hitTestElements(
+    current,
+    board,
+    HIT_THRESHOLD_PX / viewState.scale,
+  );
+  if (!hitId) {
+    return;
+  }
+  editor.select(hitId);
+  centerViewOnElement(hitId);
 }
 
 function handleContainerKeyDown(event: KeyboardEvent): void {
