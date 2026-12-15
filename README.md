@@ -23,6 +23,21 @@ can be exported as standalone SVG or plotter-ready G-code.
 - 💾 Save every schematic, its settings and its generated files in OPFS — no
   server or account required.
 
+## 🚀 App
+
+The app is published to GitHub Pages at:
+
+**<https://nionoku.github.io/pcb-pen-plotter/>**
+
+### Deployment
+
+Pushing to `main` or `master`, or running the workflow manually, builds the app
+with `BASE_PATH=/pcb-pen-plotter/`, copies `index.html` to `404.html` for
+client-side routes and deploys `dist/` to GitHub Pages. Enable **Settings →
+Pages → Build and deployment → Source → GitHub Actions** once in the repository.
+Deployment is handled by
+[`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml).
+
 ## 🖊️ Editor and G-code
 
 The editor covers the workflow on a single canvas. Traces can consist of
