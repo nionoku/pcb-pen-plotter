@@ -66,7 +66,7 @@
 
 <script setup lang="ts">
 /**
- * @fileoverview Экран G-code: настройки, код и отправка на плоттер.
+ * @fileoverview Экран G-code: настройки, предпросмотр и код.
  */
 
 import { computed, onBeforeUnmount } from 'vue';

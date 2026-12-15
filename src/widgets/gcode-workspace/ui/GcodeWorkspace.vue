@@ -201,11 +201,6 @@
         </p>
       </section>
     </div>
-
-    <PrinterPanel
-      :code="code"
-      :can-send="canSend"
-    />
   </div>
 </template>
 
@@ -222,7 +217,6 @@ import type { GcodeSettings } from '@/entities/gcode/model/types';
 import { renderSchematicSvg } from '@/entities/schematic/lib/render-schematic';
 import { useSchematicsStore } from '@/entities/schematic/model/store';
 import { downloadGcode } from '@/features/export-schematic/model/download-schematic';
-import PrinterPanel from '@/features/send-gcode/ui/PrinterPanel/PrinterPanel.vue';
 import { copyText } from '@/shared/lib/clipboard';
 import { MM_PRECISION } from '@/shared/lib/geometry';
 import type { SchematicLayerId } from '@/shared/lib/layers';
@@ -290,12 +284,6 @@ const warnings = computed(() => [
 ]);
 const canDownload = computed(
   () => generation.value.error === null && validation.value.errors.length === 0,
-);
-const canSend = computed(
-  () =>
-    generation.value.error === null &&
-    validation.value.errors.length === 0 &&
-    (stats.value?.passes ?? 0) > 0,
 );
 
 function updateGcode(patch: Partial<GcodeSettings>): void {

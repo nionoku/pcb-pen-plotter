@@ -3,10 +3,6 @@
     <header class="page-header">
       <div>
         <h1>Схемы</h1>
-        <p class="schematics-page__lead">
-          Макеты плат хранятся локально в OPFS браузера и экспортируются в SVG и
-          G-code.
-        </p>
       </div>
       <div
         v-if="showHeaderCreate"
