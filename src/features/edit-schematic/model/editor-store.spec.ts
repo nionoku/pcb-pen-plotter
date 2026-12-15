@@ -485,3 +485,52 @@ describe('editor store routing check', () => {
     expect(editor.routingIssueTraceIds.size).toBe(0);
   });
 });
+
+describe('editor store groups', () => {
+  it('создаёт группу, назначает элементы и очищает привязку при удалении', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Группы');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    const groupId = editor.addGroup('Питание', 'blue');
+    expect(editor.activeSchematic?.groups[0]).toMatchObject({
+      name: 'Питание',
+      color: 'blue',
+    });
+    editor.addElement({ kind: 'pin', id: 'pin', x: 10, y: 10 });
+    editor.setElementGroup('pin', groupId);
+    editor.updateGroup({ id: groupId, name: 'Питание 3.3 В', color: 'red' });
+
+    expect(editor.activeSchematic?.groups).toEqual([
+      { id: groupId, name: 'Питание 3.3 В', color: 'red' },
+    ]);
+    expect(editor.activeSchematic?.elements[0]).toMatchObject({
+      id: 'pin',
+      groupId,
+    });
+
+    editor.removeGroup(groupId);
+    expect(editor.activeSchematic?.groups).toEqual([]);
+    expect(editor.activeSchematic?.elements[0]?.groupId).toBeUndefined();
+
+    editor.undo();
+    expect(editor.activeSchematic?.groups).toHaveLength(1);
+    expect(editor.activeSchematic?.elements[0]?.groupId).toBe(groupId);
+  });
+
+  it('отменяет создание группы', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Группы');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addGroup('Группа');
+    editor.undo();
+    expect(editor.activeSchematic?.groups).toEqual([]);
+    editor.redo();
+    expect(editor.activeSchematic?.groups).toHaveLength(1);
+  });
+});

@@ -28,3 +28,17 @@ export function elementColorValue(
     ? ELEMENT_COLOR_PRESETS.find(preset => preset.id === color)?.value
     : undefined;
 }
+
+export function resolveElementColor(
+  color: ElementColor | undefined,
+  groupId: string | undefined,
+  groups: readonly { id: string; color?: ElementColor }[],
+): ElementColor | undefined {
+  if (color) {
+    return color;
+  }
+  if (!groupId) {
+    return undefined;
+  }
+  return groups.find(group => group.id === groupId)?.color;
+}

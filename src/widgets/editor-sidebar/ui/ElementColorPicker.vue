@@ -1,11 +1,16 @@
 <template>
   <div class="field">
-    <span class="field__label">{{ t('editor.inspector.color') }}</span>
+    <span class="field__label">{{ labelText }}</span>
     <button
       ref="triggerRef"
       type="button"
       class="button-link color-select__trigger"
-      :aria-label="t('editor.inspector.colorValue', { color: selectedLabel })"
+      :aria-label="
+        t('editor.inspector.colorValue', {
+          label: labelText,
+          color: selectedLabel,
+        })
+      "
       :aria-expanded="menuOpen"
       :aria-controls="menuId"
       :title="selectedLabel"
@@ -13,8 +18,8 @@
     >
       <span
         class="color-select__swatch"
-        :class="{ 'color-select__swatch--layer': !selectedPreset }"
-        :style="previewStyle"
+        :class="swatchClass"
+        :style="swatchStyle"
         aria-hidden="true"
       ></span>
       <span class="color-select__value">{{ selectedLabel }}</span>
@@ -29,20 +34,18 @@
       ref="menuRef"
       class="color-select__menu"
       popover="auto"
-      :aria-label="t('editor.inspector.color')"
+      :aria-label="labelText"
       @toggle="onMenuToggle"
     >
       <fieldset class="color-picker">
-        <legend class="visually-hidden">
-          {{ t('editor.inspector.color') }}
-        </legend>
+        <legend class="visually-hidden">{{ labelText }}</legend>
         <div class="color-picker__options">
           <label
             class="color-picker__option"
             :class="{
               'color-picker__option--selected': modelValue === undefined,
             }"
-            :title="t('editor.inspector.layerColor')"
+            :title="emptyLabelText"
           >
             <input
               type="radio"
@@ -51,12 +54,12 @@
               @change="selectColor(undefined)"
             />
             <span
-              class="color-picker__swatch color-picker__swatch--layer"
+              class="color-picker__swatch"
+              :class="swatchClass"
+              :style="swatchStyle"
               aria-hidden="true"
             ></span>
-            <span class="color-picker__name">
-              {{ t('editor.inspector.layerColor') }}
-            </span>
+            <span class="color-picker__name">{{ emptyLabelText }}</span>
           </label>
           <label
             v-for="color in ELEMENT_COLOR_PRESETS"
@@ -102,6 +105,10 @@ import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 
 interface ElementColorPickerProps {
   modelValue?: ElementColor;
+  label?: string;
+  emptyLabel?: string;
+  emptyKind?: 'layer' | 'none' | 'color';
+  emptyColor?: string;
 }
 
 const props = defineProps<ElementColorPickerProps>();
@@ -119,16 +126,42 @@ const menuOpen = ref(false);
 const selectedPreset = computed(() =>
   ELEMENT_COLOR_PRESETS.find(color => color.id === props.modelValue),
 );
+const labelText = computed(() => props.label ?? t('editor.inspector.color'));
+const emptyLabelText = computed(
+  () => props.emptyLabel ?? t('editor.inspector.layerColor'),
+);
+const emptyKind = computed(() => props.emptyKind ?? 'layer');
 const selectedLabel = computed(() =>
   selectedPreset.value
     ? colorLabel(selectedPreset.value.id)
-    : t('editor.inspector.layerColor'),
+    : emptyLabelText.value,
 );
 const previewStyle = computed(() =>
   selectedPreset.value
     ? { '--swatch-color': selectedPreset.value.value }
     : undefined,
 );
+const swatchClass = computed(() => {
+  if (selectedPreset.value) {
+    return undefined;
+  }
+  return {
+    'color-select__swatch--layer': emptyKind.value === 'layer',
+    'color-select__swatch--none': emptyKind.value === 'none',
+    'color-select__swatch--inherit': emptyKind.value === 'color',
+    'color-picker__swatch--layer': emptyKind.value === 'layer',
+    'color-picker__swatch--none': emptyKind.value === 'none',
+    'color-picker__swatch--inherit': emptyKind.value === 'color',
+  };
+});
+const swatchStyle = computed(() => {
+  if (selectedPreset.value) {
+    return previewStyle.value;
+  }
+  return emptyKind.value === 'color' && props.emptyColor
+    ? { '--swatch-color': props.emptyColor }
+    : undefined;
+});
 
 function colorLabel(color: ElementColor): string {
   return t(`editor.inspector.colors.${color}`);
@@ -164,6 +197,20 @@ function onMenuToggle(event: Event): void {
   border: 1px solid var(--color-border);
   border-radius: 50%;
   background: var(--swatch-color);
+}
+
+.color-select__swatch--layer,
+.color-select__swatch--inherit,
+.color-select__swatch--none {
+  background:
+    linear-gradient(
+      135deg,
+      transparent 44%,
+      var(--color-muted) 44%,
+      var(--color-muted) 56%,
+      transparent 56%
+    ),
+    var(--swatch-color, var(--color-surface));
 }
 
 .color-select__swatch--layer {
@@ -273,6 +320,20 @@ function onMenuToggle(event: Event): void {
 .color-picker__name {
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+
+.color-picker__swatch--layer,
+.color-picker__swatch--inherit,
+.color-picker__swatch--none {
+  background:
+    linear-gradient(
+      135deg,
+      transparent 44%,
+      var(--color-muted) 44%,
+      var(--color-muted) 56%,
+      transparent 56%
+    ),
+    var(--swatch-color, var(--color-surface));
 }
 
 .color-picker__swatch--layer {

@@ -17,6 +17,8 @@ can be exported as standalone SVG or plotter-ready G-code.
   are highlighted in orange dashes.
 - 🎨 Give pins, dots and traces individual colors from a preset palette with pastel
   tones (black and red included) using a dropdown.
+- 🏷️ Organize elements into named, colored groups; drag elements between groups,
+  and traces, pins and dots inherit the group color unless they have their own.
 - 🗂️ Keep the layout and silkscreen layers separate and toggle them for G-code.
 - 📄 Download SVG and G-code, copy G-code to the clipboard, or export all layouts
   as `layouts.zip`.

@@ -21,7 +21,10 @@
           :width="schematic.settings.widthMm"
           :height="schematic.settings.heightMm"
         />
-        <g v-html="artwork" />
+        <g
+          class="gcode-preview__artwork"
+          v-html="artwork"
+        />
       </svg>
     </div>
   </figure>
@@ -83,6 +86,24 @@ const viewBox = computed(() => {
   display: block;
   inline-size: 100%;
   block-size: clamp(11rem, 32dvh, 20rem);
+}
+
+.gcode-preview__artwork {
+  color: var(--color-text);
+}
+
+.gcode-preview__artwork :deep(.pcb-layer-layout),
+.gcode-preview__artwork :deep(.pcb-layer-silk) {
+  color: var(--color-text);
+}
+
+/* G-code draws with a single pen: ignore per-element and per-layer colors. */
+.gcode-preview__artwork :deep([stroke]:not([stroke='none'])) {
+  stroke: var(--color-text);
+}
+
+.gcode-preview__artwork :deep([fill]:not([fill='none'])) {
+  fill: var(--color-text);
 }
 
 .gcode-preview__board {

@@ -406,6 +406,7 @@ import type {
   TextElement,
   TraceElement,
 } from '@/entities/schematic/model/types';
+import type { EditorSnapshot } from '@/features/edit-schematic/model/editor-store';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 import {
   collectLineSnapTargets,
@@ -446,7 +447,7 @@ interface PanState {
 interface DragState {
   id: string;
   original: SchematicElement;
-  before: SchematicElement[];
+  before: EditorSnapshot;
   startBoard: Point;
   lastDx: number;
   lastDy: number;
@@ -456,7 +457,7 @@ interface CornerDragState {
   id: string;
   cornerIndex: number;
   original: TraceElement;
-  before: SchematicElement[];
+  before: EditorSnapshot;
   lastChamfer: number | null;
 }
 
@@ -863,11 +864,11 @@ function placementPoint(raw: Point): Point {
     );
     const linePoint = current
       ? findNearestVisibleTracePoint(
-        current.elements,
-        current.settings.chamferMm,
-        raw,
-        options.thresholdMm,
-      )
+          current.elements,
+          current.settings.chamferMm,
+          raw,
+          options.thresholdMm,
+        )
       : null;
     if (pointTarget) {
       return pointTarget;

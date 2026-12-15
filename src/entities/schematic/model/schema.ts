@@ -20,6 +20,7 @@ import type {
   PinElement,
   Schematic,
   SchematicElement,
+  SchematicGroup,
   SchematicSettings,
   TextElement,
   TraceAlignment,
@@ -185,14 +186,53 @@ function readElementColor(value: unknown): ElementColor | undefined {
   return isElementColor(value) ? value : undefined;
 }
 
+function readGroups(value: unknown): SchematicGroup[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const groups: SchematicGroup[] = [];
+  const ids = new Set<string>();
+  for (const candidate of value) {
+    if (!isRecord(candidate)) {
+      continue;
+    }
+    const id = readId(candidate['id']) ?? createId();
+    if (ids.has(id)) {
+      continue;
+    }
+    ids.add(id);
+    const rawName = candidate['name'];
+    const name =
+      typeof rawName === 'string' && rawName.trim().length > 0
+        ? rawName.trim()
+        : translate('editor.elementList.untitledGroup');
+    const group: SchematicGroup = { id, name };
+    const color = readElementColor(candidate['color']);
+    if (color) {
+      group.color = color;
+    }
+    groups.push(group);
+  }
+  return groups;
+}
+
+function readElementGroupId(
+  value: unknown,
+  groupIds: ReadonlySet<string>,
+): string | undefined {
+  return typeof value === 'string' && groupIds.has(value) ? value : undefined;
+}
+
 function readElements(
   value: unknown,
   settings: SchematicSettings,
+  groups: readonly SchematicGroup[],
 ): SchematicElement[] {
   if (!Array.isArray(value)) {
     return [];
   }
   const result: SchematicElement[] = [];
+  const groupIds = new Set(groups.map(group => group.id));
   for (const candidate of value) {
     if (!isRecord(candidate)) {
       continue;
@@ -235,6 +275,10 @@ function readElements(
         if (alignment) {
           trace.alignment = alignment;
         }
+        const groupId = readElementGroupId(candidate['groupId'], groupIds);
+        if (groupId) {
+          trace.groupId = groupId;
+        }
         result.push(trace);
       }
     } else if (kind === 'pin') {
@@ -251,6 +295,10 @@ function readElements(
         if (color) {
           pin.color = color;
         }
+        const groupId = readElementGroupId(candidate['groupId'], groupIds);
+        if (groupId) {
+          pin.groupId = groupId;
+        }
         result.push(pin);
       }
     } else if (kind === 'dot') {
@@ -260,6 +308,10 @@ function readElements(
         const color = readElementColor(candidate['color']);
         if (color) {
           dot.color = color;
+        }
+        const groupId = readElementGroupId(candidate['groupId'], groupIds);
+        if (groupId) {
+          dot.groupId = groupId;
         }
         result.push(dot);
       }
@@ -278,6 +330,10 @@ function readElements(
           sizeMm: positive(candidate['sizeMm'], settings.textSizeMm),
           rotationDeg: finite(candidate['rotationDeg'], 0),
         };
+        const groupId = readElementGroupId(candidate['groupId'], groupIds);
+        if (groupId) {
+          label.groupId = groupId;
+        }
         result.push(label);
       }
     } else if (kind === 'jumper') {
@@ -285,6 +341,10 @@ function readElements(
       const to = readPoint(candidate['to']);
       if (from && to) {
         const jumper: JumperElement = { kind: 'jumper', id, from, to };
+        const groupId = readElementGroupId(candidate['groupId'], groupIds);
+        if (groupId) {
+          jumper.groupId = groupId;
+        }
         result.push(jumper);
       }
     } else if (kind === 'component') {
@@ -305,6 +365,10 @@ function readElements(
           y,
           rotationDeg: finite(candidate['rotationDeg'], 0),
         };
+        const groupId = readElementGroupId(candidate['groupId'], groupIds);
+        if (groupId) {
+          component.groupId = groupId;
+        }
         result.push(component);
       }
     }
@@ -331,6 +395,7 @@ export function parseSchematic(
   }
   const now = new Date().toISOString();
   const settings = readSettings(raw['settings']);
+  const groups = readGroups(raw['groups']);
   const gcodeRaw = raw['gcode'];
   const gcodeFallback = createDefaultGcodeSettings();
   const gcode = isRecord(gcodeRaw)
@@ -369,7 +434,8 @@ export function parseSchematic(
         : translate('schematics.untitled'),
     settings,
     gcode,
-    elements: readElements(raw['elements'], settings),
+    elements: readElements(raw['elements'], settings, groups),
+    groups,
     createdAt,
     updatedAt,
   };

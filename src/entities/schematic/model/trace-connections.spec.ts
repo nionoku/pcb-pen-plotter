@@ -58,18 +58,19 @@ describe('collectPinTargets', () => {
 });
 
 describe('connectTraceToTargets', () => {
-  it('сохраняет цвет линии при делении пином', () => {
+  it('сохраняет цвет и группу линии при делении пином', () => {
     const trace = makeTrace(
       [
         { x: 0, y: 0 },
         { x: 20, y: 0 },
       ],
-      { color: 'red' },
+      { color: 'red', groupId: 'group' },
     );
     const pin = makePin('p', 10, 0);
     const pieces = connectTraceToTargets(trace, [targetForPin(pin)], 0);
     expect(pieces).toHaveLength(2);
     expect(pieces.every(piece => piece.color === 'red')).toBe(true);
+    expect(pieces.every(piece => piece.groupId === 'group')).toBe(true);
   });
 
   it('делит линию на две части пином посередине', () => {

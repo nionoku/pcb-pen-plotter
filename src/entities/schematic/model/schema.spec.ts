@@ -130,6 +130,59 @@ describe('parseSchematic', () => {
     expect(trace?.kind === 'trace' ? trace.color : undefined).toBeUndefined();
   });
 
+  it('сохраняет группы, их цвета и привязку элементов', () => {
+    const raw = createSchematic('Группы');
+    raw.groups = [
+      { id: 'power', name: 'Питание', color: 'red' },
+      { id: 'signal', name: 'Сигнал' },
+    ];
+    raw.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points,
+        groupId: 'power',
+      },
+      {
+        kind: 'pin',
+        id: 'pin',
+        x: 3,
+        y: 4,
+        groupId: 'signal',
+      },
+      {
+        kind: 'dot',
+        id: 'dot',
+        x: 5,
+        y: 6,
+        groupId: 'power',
+      },
+    ];
+    const parsed = parseSchematic(raw);
+    expect(parsed?.groups).toEqual(raw.groups);
+    expect(parsed?.elements).toMatchObject([
+      { kind: 'trace', groupId: 'power' },
+      { kind: 'pin', groupId: 'signal' },
+      { kind: 'dot', groupId: 'power' },
+    ]);
+  });
+
+  it('отбрасывает ссылку на несуществующую группу', () => {
+    const raw = createSchematic('Группы');
+    raw.elements = [
+      {
+        kind: 'dot',
+        id: 'dot',
+        x: 1,
+        y: 2,
+        groupId: 'missing',
+      },
+    ];
+    const parsed = parseSchematic(raw);
+    const dot = parsed?.elements[0];
+    expect(dot?.kind === 'dot' ? dot.groupId : undefined).toBeUndefined();
+  });
+
   it('сохраняет точку-цель', () => {
     const raw = createSchematic('Точка');
     raw.elements = [{ kind: 'dot', id: 'dot', x: 1.5, y: 2.5 }];
