@@ -125,8 +125,8 @@
             class="canvas__invalid-trace"
             :d="trace.d"
             fill="none"
-            stroke="var(--color-danger)"
-            :stroke-width="trace.width"
+            stroke="var(--pcb-line-wrong)"
+            :stroke-width="trace.strokeWidth"
             :stroke-dasharray="trace.dashArray"
             stroke-linecap="butt"
             stroke-linejoin="round"
@@ -629,12 +629,13 @@ const invalidTracePaths = computed(() => {
         element.cornerChamfers,
       );
       const width = getTraceWidthMm(element, current.settings);
+      const strokeWidth = Math.min(width, Math.max(0.15, width * 0.35));
       const dash = Math.max(1.2, width * 1.5);
       const gap = Math.max(0.8, width);
       return {
         id: element.id,
         d: points.length >= 2 ? pointsToPath(points) : '',
-        width,
+        strokeWidth,
         dashArray: `${dash} ${gap}`,
       };
     })
@@ -862,11 +863,11 @@ function placementPoint(raw: Point): Point {
     );
     const linePoint = current
       ? findNearestVisibleTracePoint(
-          current.elements,
-          current.settings.chamferMm,
-          raw,
-          options.thresholdMm,
-        )
+        current.elements,
+        current.settings.chamferMm,
+        raw,
+        options.thresholdMm,
+      )
       : null;
     if (pointTarget) {
       return pointTarget;

@@ -59,6 +59,7 @@
     --pcb-grid-major: #45484d;
     --pcb-layout: #fdd663;
     --pcb-silk: #e8eaed;
+    --pcb-line-wrong: crimson;
   }
 }
 
