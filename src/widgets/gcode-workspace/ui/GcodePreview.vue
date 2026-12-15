@@ -39,7 +39,11 @@ import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { renderSchematicArtwork } from '@/entities/schematic/lib/render-schematic';
-import type { Schematic } from '@/entities/schematic/model/types';
+import type {
+  Schematic,
+  SchematicElement,
+} from '@/entities/schematic/model/types';
+import { getElementsBounds } from '@/features/edit-schematic/model/element-geometry';
 import type { SchematicLayerVisibility } from '@/shared/lib/layers';
 
 interface GcodePreviewProps {
@@ -54,8 +58,42 @@ const captionId = `gcode-preview-${useId()}`;
 const artwork = computed(() =>
   renderSchematicArtwork(props.schematic, props.layers),
 );
+
+function isElementVisible(
+  element: SchematicElement,
+  layers: SchematicLayerVisibility,
+): boolean {
+  if (
+    element.kind === 'trace' ||
+    element.kind === 'pin' ||
+    element.kind === 'dot'
+  ) {
+    return layers.layout;
+  }
+  if (element.kind === 'text' || element.kind === 'jumper') {
+    return layers.silkscreen;
+  }
+  return layers.layout || layers.silkscreen;
+}
+
+const contentBounds = computed(() => {
+  const current = props.schematic;
+  return getElementsBounds(
+    current.elements.filter(element => isElementVisible(element, props.layers)),
+    current,
+  );
+});
+
 const viewBox = computed(() => {
-  const { widthMm, heightMm } = props.schematic.settings;
+  const current = props.schematic;
+  const bounds = contentBounds.value;
+  if (bounds) {
+    const width = bounds.maxX - bounds.minX;
+    const height = bounds.maxY - bounds.minY;
+    const margin = Math.max(width, height) * 0.04 + 0.5;
+    return `${bounds.minX - margin} ${bounds.minY - margin} ${width + margin * 2} ${height + margin * 2}`;
+  }
+  const { widthMm, heightMm } = current.settings;
   const margin = Math.max(widthMm, heightMm) * 0.04 + 0.5;
   return `${-margin} ${-margin} ${widthMm + margin * 2} ${heightMm + margin * 2}`;
 });

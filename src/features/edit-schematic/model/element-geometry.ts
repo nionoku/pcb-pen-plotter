@@ -253,13 +253,16 @@ function dotBounds(element: DotElement, schematic: Schematic): ElementBounds {
   };
 }
 
-export function getSchematicBounds(schematic: Schematic): ElementBounds | null {
+export function getElementsBounds(
+  elements: readonly SchematicElement[],
+  schematic: Schematic,
+): ElementBounds | null {
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
   let found = false;
-  for (const element of schematic.elements) {
+  for (const element of elements) {
     const bounds = getElementBounds(element, schematic);
     if (!bounds) {
       continue;
@@ -271,6 +274,10 @@ export function getSchematicBounds(schematic: Schematic): ElementBounds | null {
     maxY = Math.max(maxY, bounds.maxY);
   }
   return found ? { minX, minY, maxX, maxY } : null;
+}
+
+export function getSchematicBounds(schematic: Schematic): ElementBounds | null {
+  return getElementsBounds(schematic.elements, schematic);
 }
 
 export function getElementBounds(
