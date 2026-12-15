@@ -26,9 +26,6 @@ export type IconName =
   | 'zoom-in'
   | 'zoom-out'
   | 'fit'
-  | 'plug'
-  | 'send'
-  | 'stop'
   | 'rotate'
   | 'reset'
   | 'check'
@@ -84,9 +81,6 @@ export const ICON_PATHS: Record<IconName, string[]> = {
     'M8 11h6',
   ],
   fit: ['M4 9V4h5', 'M20 9V4h-5', 'M4 15v5h5', 'M20 15v5h-5'],
-  plug: ['M9 3v6', 'M15 3v6', 'M7 9h10v3a5 5 0 0 1-10 0V9Z', 'M12 17v4'],
-  send: ['M4 12l16-8-6 16-3-6-7-2Z'],
-  stop: ['M6 6h12v12H6z'],
   rotate: ['M20 12a8 8 0 1 1-2.3-5.7', 'M20 4v5h-5'],
   reset: ['M4 12a8 8 0 1 0 2.3-5.7', 'M4 4v5h5'],
   check: ['M5 12l4 4L19 6'],

@@ -14,27 +14,114 @@
         />
         <span>PCB Pen Plotter</span>
       </RouterLink>
-      <nav
-        class="app-header__nav"
-        aria-label="Основная навигация"
-      >
-        <RouterLink
-          class="button-link"
-          to="/"
+
+      <div class="app-header__actions">
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Меню"
+          :popovertarget="menuId"
         >
-          Схемы
-        </RouterLink>
-      </nav>
+          <AppIcon
+            name="more"
+            :size="18"
+          />
+        </button>
+        <div
+          :id="menuId"
+          ref="menuRef"
+          class="app-menu"
+          popover="auto"
+          @toggle="onMenuToggle"
+        >
+          <button
+            type="button"
+            class="app-menu__item"
+            :disabled="!canExport"
+            @click="exportAllLayouts"
+          >
+            <AppIcon
+              name="download"
+              :size="16"
+            />
+            Экспорт
+          </button>
+          <p
+            v-if="exportError"
+            class="app-menu__error"
+            role="alert"
+          >
+            {{ exportError }}
+          </p>
+        </div>
+      </div>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
 /**
- * @fileoverview Шапка приложения.
+ * @fileoverview Шапка приложения и меню экспорта всех схем.
  */
 
+import { computed, ref, useId } from 'vue';
+
+import { useSchematicsStore } from '@/entities/schematic/model/store';
+import { buildSchematicsArchive } from '@/features/export-schematic/model/export-schematics';
+import { downloadBlobFile } from '@/shared/lib/download';
+import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
+
 const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
+const schematicsStore = useSchematicsStore();
+const menuId = `app-menu-${useId()}`;
+const menuRef = ref<HTMLDivElement | null>(null);
+const exporting = ref(false);
+const exportError = ref('');
+
+const canExport = computed(
+  () =>
+    schematicsStore.status === 'ready' &&
+    schematicsStore.schematics.length > 0 &&
+    !exporting.value,
+);
+
+function closeMenu(): void {
+  const menu = menuRef.value;
+  if (menu && typeof menu.hidePopover === 'function') {
+    menu.hidePopover();
+  }
+}
+
+function onMenuToggle(event: Event): void {
+  const target = event.currentTarget;
+  if (target instanceof HTMLElement && target.matches(':popover-open')) {
+    exportError.value = '';
+  }
+}
+
+function exportAllLayouts(): void {
+  if (!canExport.value) {
+    return;
+  }
+  exporting.value = true;
+  exportError.value = '';
+  try {
+    const archive = buildSchematicsArchive(schematicsStore.sortedSchematics);
+    const bytes = Uint8Array.from(archive.bytes);
+    downloadBlobFile(
+      archive.fileName,
+      new Blob([bytes], { type: 'application/zip' }),
+    );
+    closeMenu();
+  } catch (error) {
+    exportError.value =
+      error instanceof Error
+        ? error.message
+        : 'Не удалось экспортировать схемы.';
+  } finally {
+    exporting.value = false;
+  }
+}
 </script>
 
 <style scoped>
@@ -69,8 +156,71 @@ const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
   block-size: 1.5rem;
 }
 
-.app-header__nav {
+.app-header__actions {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+}
+
+.app-menu {
+  min-inline-size: 10rem;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+
+@supports (position-area: block-end) {
+  .app-menu {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline;
+    inset: auto;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .app-menu {
+    position: fixed;
+    inset-block: 3.75rem auto;
+    inset-inline: auto 1rem;
+    margin: 0;
+  }
+}
+
+.app-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-menu__item:hover:not(:disabled) {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.app-menu__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.app-menu__error {
+  max-inline-size: 15rem;
+  margin: 0.35rem 0.25rem 0;
+  color: var(--color-danger);
+  font-size: 0.75rem;
 }
 </style>

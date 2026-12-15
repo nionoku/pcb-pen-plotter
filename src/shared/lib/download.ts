@@ -1,5 +1,5 @@
 /**
- * @fileoverview Скачивание текстовых файлов средствами браузера.
+ * @fileoverview Скачивание файлов средствами браузера.
  */
 
 const INVALID_FILE_NAME = /[\\/:*?"<>|]+/g;
@@ -12,12 +12,7 @@ export function sanitizeFileName(name: string): string {
   return sanitized.length > 0 ? sanitized.slice(0, 80) : 'schematic';
 }
 
-export function downloadTextFile(
-  fileName: string,
-  content: string,
-  mimeType: string,
-): void {
-  const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
+export function downloadBlobFile(fileName: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -27,4 +22,15 @@ export function downloadTextFile(
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadTextFile(
+  fileName: string,
+  content: string,
+  mimeType: string,
+): void {
+  downloadBlobFile(
+    fileName,
+    new Blob([content], { type: `${mimeType};charset=utf-8` }),
+  );
 }
