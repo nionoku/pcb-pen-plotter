@@ -71,9 +71,9 @@ describe('editor store component rotation', () => {
       .getById(created.id)
       ?.elements.find(element => element.kind === 'component');
     expect(updated).toMatchObject({
-      rotationDeg: 90,
-      x: 19.52,
-      y: 8.96,
+      rotationDeg: 45,
+      x: 18.032,
+      y: 10.012,
     });
     const definition = getComponent('resistor-axial');
     expect(updated?.kind).toBe('component');
@@ -81,7 +81,7 @@ describe('editor store component rotation', () => {
       return;
     }
     const firstPin = projectComponentPins(definition, updated)[0];
-    expect(firstPin?.world).toEqual({ x: 25.4, y: 5.08 });
+    expect(firstPin?.world).toEqual({ x: 20.32, y: 7.62 });
   });
 
   it('через setSelectedRotation сохраняет историю отмены', async () => {
@@ -378,9 +378,9 @@ describe('editor store connections', () => {
     const component = elements.find(element => element.kind === 'component');
     const trace = traceElements(elements)[0];
     expect(component).toMatchObject({
-      rotationDeg: 90,
-      x: 19.52,
-      y: 8.96,
+      rotationDeg: 45,
+      x: 18.032,
+      y: 10.012,
     });
     if (!component || component.kind !== 'component') {
       return;

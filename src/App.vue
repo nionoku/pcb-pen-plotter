@@ -29,15 +29,39 @@
  * @fileoverview Корневой компонент приложения.
  */
 
-import { onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 
 import { useSchematicsStore } from '@/entities/schematic/model/store';
 import AppUpdatePrompt from '@/features/pwa-update/ui/AppUpdatePrompt/AppUpdatePrompt.vue';
+import { formatDocumentTitle } from '@/shared/lib/document-title';
 import AppHeader from '@/widgets/app-header/ui/AppHeader.vue';
 
 const { t } = useI18n();
+const route = useRoute();
 const schematicsStore = useSchematicsStore();
+
+const routeSchematicId = computed(() => {
+  if (route.name !== 'schematic-editor' && route.name !== 'schematic-gcode') {
+    return null;
+  }
+  const raw = route.params['id'];
+  if (typeof raw === 'string') {
+    return raw;
+  }
+  return Array.isArray(raw) ? (raw[0] ?? null) : null;
+});
+
+const documentTitle = computed(() => {
+  const id = routeSchematicId.value;
+  const name = id ? schematicsStore.getById(id)?.name : undefined;
+  return formatDocumentTitle(name);
+});
+
+watchEffect(() => {
+  document.title = documentTitle.value;
+});
 
 async function requestPersistence(): Promise<void> {
   try {
