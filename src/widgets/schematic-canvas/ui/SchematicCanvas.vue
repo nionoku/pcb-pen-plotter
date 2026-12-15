@@ -8,7 +8,6 @@
     aria-label="Холст макета платы"
     :aria-describedby="instructionsId"
     @keydown="handleContainerKeyDown"
-    @keyup="handleContainerKeyUp"
     @blur="handleContainerBlur"
     @dragover.prevent="handleDragOver"
     @drop.prevent="handleDrop"
@@ -18,13 +17,14 @@
       class="visually-hidden"
     >
       Холст макета платы. V — выбор, L — линия, P — пин, D — точка, T — надпись,
-      J — перемычка. Колесо мыши — масштаб, средняя кнопка или пробел с
-      перетаскиванием — панорама. Escape отменяет текущее действие, Ctrl+Z
-      отменяет изменение. У выбранной линии маркеры внутренних углов задают
-      фаску перетаскиванием. Пин на пути линии делит её и остаётся привязанным;
-      линия следует за пином при его перемещении. Сегменты линии можно вести под
-      любым углом; выбранную линию можно выровнять в инспекторе. Точка —
-      временная цель: линия притягивается к ней, после чего точка удаляется.
+      J — перемычка. Колесо мыши — масштаб; панорама — средняя кнопка, пробел
+      (при курсоре над холстом) или Cmd/Ctrl с перетаскиванием. Escape отменяет
+      текущее действие, Ctrl+Z отменяет изменение. У выбранной линии маркеры
+      внутренних углов задают фаску перетаскиванием. Пин на пути линии делит её
+      и остаётся привязанным; линия следует за пином при его перемещении.
+      Сегменты линии можно вести под любым углом; выбранную линию можно
+      выровнять в инспекторе. Точка — временная цель: линия притягивается к ней,
+      после чего точка удаляется.
     </p>
 
     <div
@@ -406,6 +406,7 @@ import {
   snapPoint,
   snapToGrid,
 } from '@/features/edit-schematic/model/snapping';
+import { isModalDialogOpen } from '@/shared/lib/keyboard';
 import { distance, roundNumber, samePoint } from '@/shared/lib/geometry';
 import type { Point } from '@/shared/lib/geometry';
 import { createId } from '@/shared/lib/id';
@@ -1136,7 +1137,11 @@ function handlePointerDown(event: PointerEvent): void {
     return;
   }
   pointer.value = board;
-  if (event.button === 1 || (event.button === 0 && spacePressed.value)) {
+  if (
+    event.button === 1 ||
+    (event.button === 0 &&
+      (spacePressed.value || event.metaKey || event.ctrlKey))
+  ) {
     event.preventDefault();
     startPan(event);
     return;
@@ -1305,25 +1310,35 @@ function handleContainerKeyDown(event: KeyboardEvent): void {
   if (target !== containerRef.value && target !== svgRef.value) {
     return;
   }
-  if (event.code === 'Space') {
-    spacePressed.value = true;
-    event.preventDefault();
-    return;
-  }
   if (event.key === 'Enter' && editor.tool === 'trace' && activeTrace.value) {
     event.preventDefault();
     finishTrace();
   }
 }
 
-function handleContainerKeyUp(event: KeyboardEvent): void {
+function handleContainerBlur(): void {
+  spacePressed.value = false;
+}
+
+function handleWindowKeyDown(event: KeyboardEvent): void {
+  if (event.code !== 'Space' || event.isComposing || isModalDialogOpen()) {
+    return;
+  }
+  const containerFocused =
+    document.activeElement === containerRef.value ||
+    document.activeElement === svgRef.value;
+  const pointerOverCanvas = svgRef.value?.matches(':hover') ?? false;
+  if (!containerFocused && !pointerOverCanvas) {
+    return;
+  }
+  event.preventDefault();
+  spacePressed.value = true;
+}
+
+function handleWindowKeyUp(event: KeyboardEvent): void {
   if (event.code === 'Space') {
     spacePressed.value = false;
   }
-}
-
-function handleContainerBlur(): void {
-  spacePressed.value = false;
 }
 
 function handleDragOver(event: DragEvent): void {
@@ -1449,6 +1464,8 @@ onMounted(() => {
     resizeObserver.observe(viewportRef.value);
   }
   window.addEventListener('blur', handleWindowBlur);
+  window.addEventListener('keydown', handleWindowKeyDown);
+  window.addEventListener('keyup', handleWindowKeyUp);
   ensureFit();
 });
 
@@ -1456,6 +1473,8 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   resizeObserver = null;
   window.removeEventListener('blur', handleWindowBlur);
+  window.removeEventListener('keydown', handleWindowKeyDown);
+  window.removeEventListener('keyup', handleWindowKeyUp);
 });
 </script>
 
