@@ -6,6 +6,7 @@
     >
       {{ t('app.skipToContent') }}
     </a>
+    <AppUpdatePrompt />
     <AppHeader />
     <main
       id="main-content"
@@ -32,6 +33,7 @@ import { onBeforeUnmount, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useSchematicsStore } from '@/entities/schematic/model/store';
+import AppUpdatePrompt from '@/features/pwa-update/ui/AppUpdatePrompt/AppUpdatePrompt.vue';
 import AppHeader from '@/widgets/app-header/ui/AppHeader.vue';
 
 const { t } = useI18n();

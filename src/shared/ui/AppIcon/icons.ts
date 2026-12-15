@@ -30,7 +30,8 @@ export type IconName =
   | 'reset'
   | 'check'
   | 'alert'
-  | 'more';
+  | 'more'
+  | 'install';
 
 export const ICON_PATHS: Record<IconName, string[]> = {
   'arrow-left': ['M19 12H5', 'M12 19l-7-7 7-7'],
@@ -86,4 +87,9 @@ export const ICON_PATHS: Record<IconName, string[]> = {
   check: ['M5 12l4 4L19 6'],
   alert: ['M12 4l9 16H3L12 4Z', 'M12 10v4', 'M12 17h.01'],
   more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
+  install: [
+    'M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z',
+    'M12 7v7',
+    'M8.5 11.5 12 15l3.5-3.5',
+  ],
 };

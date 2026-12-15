@@ -18,6 +18,8 @@ can be exported as standalone SVG or plotter-ready G-code.
   as `layouts.zip`.
 - 🌍 Use the interface in Russian or English; the language is chosen from the
   browser settings, with Russian as the fallback.
+- 📲 Install the app as a PWA, work offline and reload when a new version is
+  announced.
 - 💾 Save every schematic, its settings and its generated files in OPFS — no
   server or account required.
 
@@ -100,9 +102,16 @@ npm run build
 npm run preview
 ```
 
-`preview` serves the production build locally. When hosting `dist/` on another
-static server, configure an SPA fallback to `index.html` (or copy `index.html`
-to `404.html`) so direct document URLs work.
+`preview` serves the production build locally, including the service worker and
+PWA manifest. For a custom subpath:
+
+```bash
+BASE_PATH=/pcb-pen-plotter/ npm run build
+BASE_PATH=/pcb-pen-plotter/ npm run preview
+```
+
+When hosting `dist/` on another static server, configure an SPA fallback to
+`index.html` (or copy `index.html` to `404.html`) so direct document URLs work.
 
 ### Checks
 
@@ -113,6 +122,14 @@ npm run lint:all
 npm run format:check
 npm run components:check
 ```
+
+## 📲 PWA and Offline
+
+The production build is an installable PWA. The service worker precaches the
+app shell and static assets, so the editor keeps working offline; schematics
+remain in OPFS. Use **Menu → Add to Home screen** when the browser offers
+installation. When a new version is ready, an in-app banner offers **Reload**
+to activate the update.
 
 ## 💾 Data and OPFS
 

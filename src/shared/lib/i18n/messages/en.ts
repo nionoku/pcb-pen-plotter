@@ -34,6 +34,13 @@ export default {
     exportError: 'Could not export schematics.',
     description:
       'PCB layout editor with SVG and G-code export for pen plotters.',
+    install: 'Add to Home screen',
+    installApp: 'Add to Home screen',
+  },
+  pwa: {
+    updateTitle: 'Update available',
+    updateText: 'Reload the app to apply the new version.',
+    updateAction: 'Reload',
   },
   schematics: {
     title: 'Schematics',

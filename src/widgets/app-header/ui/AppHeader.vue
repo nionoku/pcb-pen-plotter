@@ -46,6 +46,7 @@
             />
             {{ t('app.export') }}
           </button>
+          <InstallAppButton />
           <p
             v-if="exportError"
             class="app-menu__error"
@@ -61,7 +62,7 @@
 
 <script setup lang="ts">
 /**
- * @fileoverview Шапка приложения и меню экспорта всех схем.
+ * @fileoverview Шапка приложения, экспорт схем и установка PWA.
  */
 
 import { computed, ref, useId } from 'vue';
@@ -69,6 +70,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useSchematicsStore } from '@/entities/schematic/model/store';
 import { buildSchematicsArchive } from '@/features/export-schematic/model/export-schematics';
+import InstallAppButton from '@/features/pwa-install/ui/InstallAppButton/InstallAppButton.vue';
 import { downloadBlobFile } from '@/shared/lib/download';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 
