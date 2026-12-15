@@ -2,6 +2,8 @@
  * @fileoverview Значения по умолчанию и проверка настроек G-code.
  */
 
+import { createDefaultLayerVisibility } from '@/shared/lib/layers';
+
 import type { GcodeSettings, GcodeSettingsValidation } from './types';
 
 export const DEFAULT_GCODE_SETTINGS: Readonly<GcodeSettings> = {
@@ -11,10 +13,14 @@ export const DEFAULT_GCODE_SETTINGS: Readonly<GcodeSettings> = {
   penUpZMm: 2,
   drawFeedMmMin: 800,
   invertY: true,
+  layers: createDefaultLayerVisibility(),
 };
 
 export function createDefaultGcodeSettings(): GcodeSettings {
-  return { ...DEFAULT_GCODE_SETTINGS };
+  return {
+    ...DEFAULT_GCODE_SETTINGS,
+    layers: { ...DEFAULT_GCODE_SETTINGS.layers },
+  };
 }
 
 function isFiniteNumber(value: unknown): value is number {

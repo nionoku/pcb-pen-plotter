@@ -132,7 +132,10 @@ export const useSchematicsStore = defineStore('schematics', () => {
     try {
       svg = renderSchematicSvg(schematic);
       try {
-        gcode = generateGcode(svg, schematic.gcode).code;
+        gcode = generateGcode(
+          renderSchematicSvg(schematic, schematic.gcode.layers),
+          schematic.gcode,
+        ).code;
       } catch (error) {
         generationError = `Не удалось сгенерировать G-code: ${describeError(error)}`;
       }

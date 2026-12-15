@@ -68,6 +68,32 @@
               </p>
             </div>
           </fieldset>
+          <fieldset
+            class="gcode-fieldset"
+            :aria-describedby="layersHintId"
+          >
+            <legend>Слои</legend>
+            <label
+              v-for="layer in LAYER_OPTIONS"
+              :key="layer.id"
+              :for="`${layerInputPrefix}-${layer.id}`"
+              class="checkbox gcode-layer-option"
+            >
+              <input
+                :id="`${layerInputPrefix}-${layer.id}`"
+                type="checkbox"
+                :checked="schematic.gcode.layers[layer.id]"
+                @change="onLayerChange(layer.id, $event)"
+              />
+              <span>{{ layer.label }}</span>
+            </label>
+            <p
+              :id="layersHintId"
+              class="field__hint"
+            >
+              Отключённые слои не попадут в G-code и предпросмотр.
+            </p>
+          </fieldset>
         </form>
 
         <div
@@ -136,6 +162,11 @@
           </div>
         </div>
 
+        <GcodePreview
+          :schematic="schematic"
+          :layers="schematic.gcode.layers"
+        />
+
         <div
           v-if="generationError"
           class="notice notice--error"
@@ -151,8 +182,8 @@
             v-if="stats && stats.passes === 0"
             class="notice gcode-notice"
           >
-            В макете пока нет элементов для печати. Файл будет содержать только
-            заголовок.
+            В выбранных слоях нет элементов для печати. Файл будет содержать
+            только заголовок.
           </p>
           <pre
             class="gcode-panel__code"
@@ -194,8 +225,10 @@ import { downloadGcode } from '@/features/export-schematic/model/download-schema
 import PrinterPanel from '@/features/send-gcode/ui/PrinterPanel/PrinterPanel.vue';
 import { copyText } from '@/shared/lib/clipboard';
 import { MM_PRECISION } from '@/shared/lib/geometry';
+import type { SchematicLayerId } from '@/shared/lib/layers';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 import NumberField from '@/shared/ui/NumberField/NumberField.vue';
+import GcodePreview from './GcodePreview.vue';
 
 import type { GcodeWorkspaceProps } from './props';
 
@@ -207,7 +240,16 @@ const props = defineProps<GcodeWorkspaceProps>();
 const schematicsStore = useSchematicsStore();
 const settingsTitleId = `gcode-settings-${useId()}`;
 const outputTitleId = `gcode-output-${useId()}`;
+const layersHintId = `gcode-layers-${useId()}`;
+const layerInputPrefix = `gcode-layer-${useId()}`;
 const copyMessage = ref('');
+const LAYER_OPTIONS: ReadonlyArray<{
+  id: SchematicLayerId;
+  label: string;
+}> = [
+  { id: 'layout', label: 'Макет' },
+  { id: 'silkscreen', label: 'Шелкография' },
+];
 
 const validation = computed(() => validateGcodeSettings(props.schematic.gcode));
 
@@ -223,7 +265,7 @@ const generation = computed<GenerationOutcome>(() => {
   try {
     return {
       result: generateGcode(
-        renderSchematicSvg(props.schematic),
+        renderSchematicSvg(props.schematic, props.schematic.gcode.layers),
         props.schematic.gcode,
       ),
       error: null,
@@ -267,6 +309,19 @@ function onInvertYChange(event: Event): void {
   if (target instanceof HTMLInputElement) {
     updateGcode({ invertY: target.checked });
   }
+}
+
+function onLayerChange(layer: SchematicLayerId, event: Event): void {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement)) {
+    return;
+  }
+  updateGcode({
+    layers: {
+      ...props.schematic.gcode.layers,
+      [layer]: target.checked,
+    },
+  });
 }
 
 function formatLength(value: number): string {
@@ -339,6 +394,11 @@ async function copyCode(): Promise<void> {
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.gcode-layer-option {
+  min-block-size: 44px;
+  cursor: pointer;
 }
 
 .gcode-notice {

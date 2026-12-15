@@ -4,6 +4,7 @@
  */
 
 import { getComponent } from '@/entities/component/model/registry';
+import { splitComponentSvgLayers } from '@/entities/component/lib/layer-svg';
 import { projectComponentPins } from '@/entities/component/lib/pin-projection';
 import type { ComponentDefinition } from '@/entities/component/model/types';
 import {
@@ -15,6 +16,10 @@ import {
   silkPathMarkup,
 } from '@/shared/lib/pcb-markup';
 import { createHersheyTextPath } from '@/shared/lib/hershey/text';
+import {
+  ALL_SCHEMATIC_LAYERS_VISIBLE,
+  type SchematicLayerVisibility,
+} from '@/shared/lib/layers';
 import { samePoint } from '@/shared/lib/geometry';
 import type { Point } from '@/shared/lib/geometry';
 
@@ -134,13 +139,11 @@ function renderJumper(
   return silkPathMarkup(pathData(points), settings.silkWidthMm);
 }
 
-function renderComponent(element: ComponentElement): string {
-  const definition: ComponentDefinition | undefined = getComponent(
-    element.componentId,
-  );
-  if (!definition) {
-    return '';
-  }
+function renderComponentLayer(
+  element: ComponentElement,
+  definition: ComponentDefinition,
+  innerSvg: string,
+): string {
   const centerX = definition.sizeMm.widthMm / 2;
   const centerY = definition.sizeMm.heightMm / 2;
   const rotation =
@@ -148,7 +151,7 @@ function renderComponent(element: ComponentElement): string {
       ? ` rotate(${formatSvgNumber(element.rotationDeg)} ${formatSvgNumber(centerX)} ${formatSvgNumber(centerY)})`
       : '';
   const transform = `translate(${formatSvgNumber(element.x)} ${formatSvgNumber(element.y)})${rotation}`;
-  return `<g class="pcb-component" data-component-id="${definition.id}" transform="${transform}">\n${definition.svg}\n</g>`;
+  return `<g class="pcb-component" data-component-id="${definition.id}" transform="${transform}">\n${innerSvg}\n</g>`;
 }
 
 function collectClipPads(schematic: Schematic): TraceConnectionPad[] {
@@ -182,7 +185,10 @@ function collectClipPads(schematic: Schematic): TraceConnectionPad[] {
  * Внутренняя разметка SVG без корневого элемента и стилей. Используется
  * холстом редактора, который сам задаёт viewBox и масштаб.
  */
-export function renderSchematicArtwork(schematic: Schematic): string {
+export function renderSchematicArtwork(
+  schematic: Schematic,
+  layers: SchematicLayerVisibility = ALL_SCHEMATIC_LAYERS_VISIBLE,
+): string {
   const { settings } = schematic;
   const pins = schematic.elements.filter(
     (element): element is PinElement => element.kind === 'pin',
@@ -204,24 +210,41 @@ export function renderSchematicArtwork(schematic: Schematic): string {
   );
 
   const clipCircles = buildTraceClipCircles(collectClipPads(schematic));
+  const componentLayoutParts: string[] = [];
+  const componentSilkParts: string[] = [];
+  for (const component of components) {
+    const definition = getComponent(component.componentId);
+    if (!definition) {
+      continue;
+    }
+    const componentLayers = splitComponentSvgLayers(definition.svg);
+    componentLayoutParts.push(
+      renderComponentLayer(component, definition, componentLayers.layout),
+    );
+    componentSilkParts.push(
+      renderComponentLayer(component, definition, componentLayers.silkscreen),
+    );
+  }
   const layoutParts = [
     ...traces.map(trace => renderTrace(trace, settings, clipCircles)),
     ...pins.map(pin => renderPin(pin, settings)),
     ...dots.map(dot => renderDot(dot, settings)),
+    ...componentLayoutParts,
   ].filter(Boolean);
   const silkParts = [
+    ...componentSilkParts,
     ...texts.map(text => renderText(text, settings)),
     ...jumpers.map(jumper => renderJumper(jumper, settings)),
   ].filter(Boolean);
-  const componentParts = components
-    .map(component => renderComponent(component))
-    .filter(Boolean);
 
-  return [
-    `<g id="layout">\n${layoutParts.join('\n')}\n</g>`,
-    `<g id="components">\n${componentParts.join('\n')}\n</g>`,
-    `<g id="silkscreen">\n${silkParts.join('\n')}\n</g>`,
-  ].join('\n');
+  const groups: string[] = [];
+  if (layers.layout) {
+    groups.push(`<g id="layout">\n${layoutParts.join('\n')}\n</g>`);
+  }
+  if (layers.silkscreen) {
+    groups.push(`<g id="silkscreen">\n${silkParts.join('\n')}\n</g>`);
+  }
+  return groups.join('\n');
 }
 
 const EXPORT_STYLE = [
@@ -230,13 +253,16 @@ const EXPORT_STYLE = [
 ].join('\n');
 
 /** Автономный SVG в миллиметрах: используется для экспорта и G-code. */
-export function renderSchematicSvg(schematic: Schematic): string {
+export function renderSchematicSvg(
+  schematic: Schematic,
+  layers: SchematicLayerVisibility = ALL_SCHEMATIC_LAYERS_VISIBLE,
+): string {
   const width = formatSvgNumber(schematic.settings.widthMm);
   const height = formatSvgNumber(schematic.settings.heightMm);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}">`,
     `<style>${EXPORT_STYLE}</style>`,
-    renderSchematicArtwork(schematic),
+    renderSchematicArtwork(schematic, layers),
     '</svg>',
   ].join('\n');
 }

@@ -4,6 +4,8 @@ import { parseSvgArtwork } from '@/entities/gcode/lib/svg-parser';
 import { createDefaultGcodeSettings } from '@/entities/gcode/model/defaults';
 import { generateGcode } from '@/entities/gcode/lib/generate-gcode';
 
+import { LAYOUT_LAYER_CLASS, SILK_LAYER_CLASS } from '@/shared/lib/pcb-markup';
+
 import { createSchematic } from '../model/defaults';
 import type { Schematic } from '../model/types';
 import { renderSchematicArtwork, renderSchematicSvg } from './render-schematic';
@@ -59,7 +61,6 @@ describe('renderSchematicArtwork', () => {
     const schematic = sampleSchematic();
     const artwork = renderSchematicArtwork(schematic);
     expect(artwork).toContain('id="layout"');
-    expect(artwork).toContain('id="components"');
     expect(artwork).toContain('id="silkscreen"');
     expect(artwork).toContain('data-component-id="resistor-axial"');
     expect(artwork).toContain('translate(5 25) rotate(90 5.88 1.2)');
@@ -309,6 +310,68 @@ describe('renderSchematicArtwork', () => {
     expect(svg).toContain('cy="2.35"');
     expect(svg).not.toContain('1.2345');
     expect(svg).not.toContain('2.3456');
+  });
+
+  it('исключает отключённый слой шелкографии из SVG и G-code', () => {
+    const schematic = sampleSchematic();
+    const layers = { layout: true, silkscreen: false };
+    const svg = renderSchematicSvg(schematic, layers);
+    expect(svg).toContain('<g id="layout">');
+    expect(svg).not.toContain('<g id="silkscreen">');
+    expect(svg).toContain('data-component-id="resistor-axial"');
+    expect(renderSchematicArtwork(schematic, layers)).toContain(
+      LAYOUT_LAYER_CLASS,
+    );
+    expect(renderSchematicArtwork(schematic, layers)).not.toContain(
+      SILK_LAYER_CLASS,
+    );
+    const full = generateGcode(
+      renderSchematicSvg(schematic),
+      createDefaultGcodeSettings(),
+    );
+    const filtered = generateGcode(svg, createDefaultGcodeSettings());
+    expect(filtered.stats.passes).toBeLessThan(full.stats.passes);
+    expect(filtered.code).not.toContain('; Нет элементов для печати');
+  });
+
+  it('раскладывает компонент по слоям макета и шелкографии', () => {
+    const schematic = createSchematic('Компонент');
+    schematic.elements = [
+      {
+        kind: 'component',
+        id: 'component',
+        componentId: 'resistor-axial',
+        x: 0,
+        y: 0,
+        rotationDeg: 0,
+      },
+    ];
+    const layout = renderSchematicArtwork(schematic, {
+      layout: true,
+      silkscreen: false,
+    });
+    const silkscreen = renderSchematicArtwork(schematic, {
+      layout: false,
+      silkscreen: true,
+    });
+    expect(layout).toContain('data-component-id="resistor-axial"');
+    expect(layout).toContain(LAYOUT_LAYER_CLASS);
+    expect(layout).not.toContain(SILK_LAYER_CLASS);
+    expect(silkscreen).toContain('data-component-id="resistor-axial"');
+    expect(silkscreen).toContain(SILK_LAYER_CLASS);
+    expect(silkscreen).not.toContain(LAYOUT_LAYER_CLASS);
+  });
+
+  it('оставляет пустой файл, если все слои отключены', () => {
+    const svg = renderSchematicSvg(sampleSchematic(), {
+      layout: false,
+      silkscreen: false,
+    });
+    expect(svg).not.toContain('<g id="layout">');
+    expect(svg).not.toContain('<g id="silkscreen">');
+    const result = generateGcode(svg, createDefaultGcodeSettings());
+    expect(result.stats.passes).toBe(0);
+    expect(result.code).toContain('; Нет элементов для печати');
   });
 
   it('пустая схема не содержит фигур', () => {

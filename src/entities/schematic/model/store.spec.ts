@@ -75,6 +75,33 @@ describe('useSchematicsStore', () => {
     });
   });
 
+  it('учитывает выбранные слои в сохраняемом G-code', async () => {
+    const store = setupStore();
+    await store.loadAll();
+    const created = await store.createNewSchematic('Слои');
+    mockRepository.saveArtifacts.mockClear();
+    store.applyChange(created.id, schematic => {
+      schematic.elements = [
+        {
+          kind: 'jumper',
+          id: 'jumper',
+          from: { x: 1, y: 1 },
+          to: { x: 10, y: 1 },
+        },
+      ];
+      schematic.gcode.layers = {
+        layout: true,
+        silkscreen: false,
+      };
+    });
+    await vi.advanceTimersByTimeAsync(800);
+    const artifacts = mockRepository.saveArtifacts.mock.calls.at(-1)?.[1];
+    expect(artifacts).toMatchObject({
+      svg: expect.stringContaining('id="silkscreen"'),
+      gcode: expect.stringContaining('; Нет элементов для печати'),
+    });
+  });
+
   it('откладывает сохранение изменений и сбрасывает его через flushSaves', async () => {
     const store = setupStore();
     await store.loadAll();

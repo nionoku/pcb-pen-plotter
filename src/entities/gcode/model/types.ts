@@ -2,6 +2,8 @@
  * @fileoverview Типы настроек и результата генерации G-code.
  */
 
+import type { SchematicLayerVisibility } from '@/shared/lib/layers';
+
 export interface GcodeSettings {
   penWidthMm: number;
   zOffsetMm: number;
@@ -9,6 +11,8 @@ export interface GcodeSettings {
   penUpZMm: number;
   drawFeedMmMin: number;
   invertY: boolean;
+  /** Какие слои схемы включать в G-code и его предпросмотр. */
+  layers: SchematicLayerVisibility;
 }
 
 export interface GcodeStats {

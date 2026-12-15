@@ -160,4 +160,40 @@ describe('parseSchematic', () => {
       cornerChamfers: [2, null, 3],
     });
   });
+
+  it('сохраняет выбор слоёв G-code и включает все слои для старых схем', () => {
+    const raw = createSchematic('Слои');
+    raw.gcode.layers = {
+      layout: false,
+      silkscreen: false,
+    };
+    const parsed = parseSchematic(raw);
+    expect(parsed?.gcode.layers).toEqual({
+      layout: false,
+      silkscreen: false,
+    });
+
+    const legacy = JSON.parse(JSON.stringify(createSchematic('Старая'))) as {
+      gcode: Record<string, unknown>;
+    };
+    delete legacy.gcode['layers'];
+    const parsedLegacy = parseSchematic(legacy);
+    expect(parsedLegacy?.gcode.layers).toEqual({
+      layout: true,
+      silkscreen: true,
+    });
+
+    const legacyThreeLayers = JSON.parse(
+      JSON.stringify(createSchematic('Старая трёхслойная')),
+    ) as { gcode: Record<string, unknown> };
+    legacyThreeLayers.gcode['layers'] = {
+      layout: false,
+      components: false,
+      silkscreen: true,
+    };
+    expect(parseSchematic(legacyThreeLayers)?.gcode.layers).toEqual({
+      layout: false,
+      silkscreen: true,
+    });
+  });
 });

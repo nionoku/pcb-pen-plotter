@@ -3,6 +3,8 @@
  */
 
 import { createDefaultGcodeSettings } from '@/entities/gcode/model/defaults';
+import { SCHEMATIC_LAYER_IDS } from '@/shared/lib/layers';
+import type { SchematicLayerVisibility } from '@/shared/lib/layers';
 import { createId } from '@/shared/lib/id';
 import type { Point } from '@/shared/lib/geometry';
 
@@ -49,6 +51,23 @@ function readId(value: unknown, fallback?: string): string | null {
     return value;
   }
   return fallback && SAFE_ID_PATTERN.test(fallback) ? fallback : null;
+}
+
+function readGcodeLayers(
+  value: unknown,
+  fallback: SchematicLayerVisibility,
+): SchematicLayerVisibility {
+  const layers = { ...fallback };
+  if (!isRecord(value)) {
+    return layers;
+  }
+  for (const layer of SCHEMATIC_LAYER_IDS) {
+    const raw = value[layer];
+    if (typeof raw === 'boolean') {
+      layers[layer] = raw;
+    }
+  }
+  return layers;
 }
 
 function readTraceAttachment(
@@ -309,6 +328,7 @@ export function parseSchematic(
           typeof gcodeRaw['invertY'] === 'boolean'
             ? gcodeRaw['invertY']
             : gcodeFallback.invertY,
+        layers: readGcodeLayers(gcodeRaw['layers'], gcodeFallback.layers),
       }
     : gcodeFallback;
   const createdAt =
