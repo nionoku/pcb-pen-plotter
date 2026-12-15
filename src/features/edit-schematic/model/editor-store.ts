@@ -32,6 +32,7 @@ import type {
 
 import { distance } from '@/shared/lib/geometry';
 
+import { getSchematicBounds, translateElement } from './element-geometry';
 import { snapToGrid } from './snapping';
 
 export type EditorTool =
@@ -432,6 +433,26 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     }
   }
 
+  function placeSchematicInCenter(): void {
+    const schematic = activeSchematic.value;
+    if (!schematic || schematic.elements.length === 0) {
+      return;
+    }
+    const bounds = getSchematicBounds(schematic);
+    if (!bounds) {
+      return;
+    }
+    const dx = schematic.settings.widthMm / 2 - (bounds.minX + bounds.maxX) / 2;
+    const dy =
+      schematic.settings.heightMm / 2 - (bounds.minY + bounds.maxY) / 2;
+    if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) {
+      return;
+    }
+    commitElements(elements =>
+      elements.map(element => translateElement(element, dx, dy)),
+    );
+  }
+
   function alignSelectedTrace(): void {
     const selected = selectedElement.value;
     if (selected?.kind !== 'trace') {
@@ -533,6 +554,7 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     setElementGroup,
     deleteSelected,
     rotateSelected,
+    placeSchematicInCenter,
     alignSelectedTrace,
     setSelectedRotation,
     updateSettings,

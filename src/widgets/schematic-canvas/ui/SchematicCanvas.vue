@@ -262,7 +262,7 @@
       <div
         class="canvas__controls"
         role="group"
-        :aria-label="t('editor.canvas.zoom')"
+        :aria-label="t('editor.canvas.controls')"
       >
         <button
           type="button"
@@ -297,6 +297,19 @@
         >
           <AppIcon
             name="fit"
+            :size="18"
+          />
+        </button>
+        <button
+          type="button"
+          class="icon-button canvas__control"
+          :aria-label="t('editor.placeInCenter')"
+          :title="t('editor.placeInCenterTitle')"
+          :disabled="schematic?.elements.length === 0"
+          @click="editor.placeSchematicInCenter()"
+        >
+          <AppIcon
+            name="center"
             :size="18"
           />
         </button>

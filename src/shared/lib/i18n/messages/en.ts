@@ -95,6 +95,8 @@ export default {
     undoTitle: 'Undo (Ctrl+Z)',
     redo: 'Redo',
     redoTitle: 'Redo (Ctrl+Shift+Z)',
+    placeInCenter: 'Place in center',
+    placeInCenterTitle: 'Place the whole schematic in the center of the board',
     checkRouting: 'Check routing',
     routingOk: 'No invalid traces found.',
     routingIssues: 'Routing issues: {count}',
@@ -226,6 +228,7 @@ export default {
       instructions:
         'PCB layout canvas. V — select, L — line, P — pin, D — dot, T — text, J — jumper. Mouse wheel — zoom; pan — middle button, Space (while the pointer is over the canvas), or Cmd/Ctrl + drag. Escape cancels the current action; Ctrl+Z undoes a change. On a selected line, inner-corner markers set chamfers by dragging. A pin on a line splits it and stays attached; the line follows the pin when moved. Line segments can be drawn at any angle; a selected line can be aligned in the inspector. A dot is a temporary target: a line snaps to it, after which the dot is removed.',
       zoom: 'Zoom',
+      controls: 'Canvas controls',
       zoomIn: 'Zoom in',
       zoomOut: 'Zoom out',
       fit: 'Fit board',

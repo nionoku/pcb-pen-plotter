@@ -15,6 +15,7 @@ can be exported as standalone SVG or plotter-ready G-code.
   trace ends attached to pins and component pads.
 - 🔎 Run a routing check; paths with unconnected ends or non-branch crossings
   are highlighted in orange dashes.
+- 🎯 Place the whole drawing in the center of the board with one click.
 - 🎨 Give pins, dots and traces individual colors from a preset palette with pastel
   tones (black and red included) using a dropdown.
 - 🏷️ Organize elements into named, colored groups; drag elements between groups,

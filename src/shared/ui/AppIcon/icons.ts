@@ -33,7 +33,8 @@ export type IconName =
   | 'more'
   | 'install'
   | 'chevron-down'
-  | 'drag';
+  | 'drag'
+  | 'center';
 
 /**
  * Заполненные круглые точки для иконок, которым нужен такой вид.
@@ -98,6 +99,13 @@ export const ICON_PATHS: Record<IconName, string[]> = {
   alert: ['M12 4l9 16H3L12 4Z', 'M12 10v4', 'M12 17h.01'],
   more: [],
   'chevron-down': ['M6 9l6 6 6-6'],
+  center: [
+    'M12 3v3',
+    'M12 18v3',
+    'M3 12h3',
+    'M18 12h3',
+    'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
+  ],
   drag: [
     'M9 6h.01',
     'M9 12h.01',

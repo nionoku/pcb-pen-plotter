@@ -22,6 +22,7 @@ import type {
   TraceElement,
 } from '@/entities/schematic/model/types';
 
+import { getSchematicBounds } from './element-geometry';
 import { useEditorStore } from './editor-store';
 
 function traceElements(elements: SchematicElement[]): TraceElement[] {
@@ -483,6 +484,58 @@ describe('editor store routing check', () => {
     expect(editor.routingChecked).toBe(false);
     expect(editor.routingIssues).toEqual([]);
     expect(editor.routingIssueTraceIds.size).toBe(0);
+  });
+});
+
+describe('editor store centering', () => {
+  it('размещает все элементы по центру макета', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Центр');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addElement({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 10, y: 10 },
+        { x: 20, y: 10 },
+      ],
+    });
+    editor.addElement({ kind: 'pin', id: 'pin', x: 5, y: 5 });
+    editor.placeSchematicInCenter();
+    const centered = editor.activeSchematic;
+    expect(centered).not.toBeNull();
+    if (!centered) {
+      return;
+    }
+    const bounds = getSchematicBounds(centered);
+    expect(bounds).not.toBeNull();
+    if (!bounds) {
+      return;
+    }
+    expect((bounds.minX + bounds.maxX) / 2).toBeCloseTo(30, 5);
+    expect((bounds.minY + bounds.maxY) / 2).toBeCloseTo(20, 5);
+    const trace = centered.elements.find(element => element.id === 'trace');
+    expect(trace?.kind === 'trace' ? trace.points : []).toEqual([
+      { x: 27.65, y: 22.65 },
+      { x: 37.65, y: 22.65 },
+    ]);
+    expect(centered.elements[1]).toMatchObject({
+      id: 'pin',
+      x: 22.65,
+      y: 17.65,
+    });
+
+    editor.undo();
+    const restored = editor.activeSchematic;
+    const restoredTrace = restored?.elements.find(
+      element => element.id === 'trace',
+    );
+    expect(
+      restoredTrace?.kind === 'trace' ? restoredTrace.points[0] : null,
+    ).toEqual({ x: 10, y: 10 });
   });
 });
 
