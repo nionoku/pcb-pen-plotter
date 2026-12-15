@@ -3,8 +3,9 @@
  *
  * Поддерживается подмножество SVG, которое использует приложение и библиотека
  * компонентов: g, rect, circle, ellipse, line, polyline, polygon, path;
- * атрибуты fill, stroke, stroke-width, fill-rule, transform; вложенные g и
- * наследование атрибутов оформления. Скрипты и внешние ресурсы не исполняются.
+ * атрибуты fill, stroke, stroke-width, stroke-linecap, fill-rule, transform;
+ * вложенные g и наследование атрибутов оформления. Скрипты и внешние ресурсы
+ * не исполняются.
  */
 
 import { DOMParser } from '@xmldom/xmldom';
@@ -38,11 +39,14 @@ const SKIPPED_NAMES = new Set([
   'symbol',
 ]);
 
+export type StrokeLineCap = 'butt' | 'round';
+
 export interface StrokeJob {
   kind: 'stroke';
   points: Point[];
   closed: boolean;
   widthMm: number;
+  lineCap: StrokeLineCap;
 }
 
 export interface FillJob {
@@ -74,6 +78,7 @@ interface Paint {
   stroke: boolean;
   strokeWidth: number;
   fillRule: 'nonzero' | 'evenodd';
+  lineCap: StrokeLineCap;
 }
 
 interface Subpath {
@@ -211,6 +216,7 @@ function resolvePaint(node: XmlElement, parent: Paint): Paint {
   const strokeAttr = node.getAttribute('stroke');
   const strokeWidthAttr = node.getAttribute('stroke-width');
   const fillRuleAttr = node.getAttribute('fill-rule');
+  const lineCapAttr = node.getAttribute('stroke-linecap');
   const parsedWidth =
     strokeWidthAttr === null ? Number.NaN : Number.parseFloat(strokeWidthAttr);
   return {
@@ -226,6 +232,10 @@ function resolvePaint(node: XmlElement, parent: Paint): Paint {
         : fillRuleAttr === 'nonzero'
           ? 'nonzero'
           : parent.fillRule,
+    lineCap:
+      lineCapAttr === 'butt' || lineCapAttr === 'round'
+        ? lineCapAttr
+        : parent.lineCap,
   };
 }
 
@@ -691,6 +701,7 @@ function walk(
               points,
               closed: subpath.closed,
               widthMm: width,
+              lineCap: localPaint.lineCap,
             });
           }
         }
@@ -741,6 +752,7 @@ export function parseSvgArtwork(svg: string): ParsedSvg {
     stroke: false,
     strokeWidth: 1,
     fillRule: 'nonzero',
+    lineCap: 'round',
   });
   for (let index = 0; index < root.childNodes.length; index += 1) {
     const child = root.childNodes[index];

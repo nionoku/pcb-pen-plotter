@@ -104,6 +104,19 @@
           Повернуть на 90°
         </button>
         <button
+          v-if="selected.kind === 'trace'"
+          type="button"
+          class="button-link"
+          :aria-disabled="!canAlignTrace"
+          @click="onAlignTrace"
+        >
+          <AppIcon
+            name="align"
+            :size="16"
+          />
+          Выровнять
+        </button>
+        <button
           type="button"
           class="button-link button-link--danger"
           @click="editor.deleteSelected()"
@@ -133,8 +146,10 @@
 import { computed, useId } from 'vue';
 
 import { getComponent } from '@/entities/component/model/registry';
+import { hasDiagonalTraceSegments } from '@/entities/schematic/model/trace-align';
 import type { SchematicElement } from '@/entities/schematic/model/types';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
+import { detachTraceAttachments } from '@/entities/schematic/model/trace-attachments';
 import {
   getElementAnchor,
   translateElement,
@@ -173,13 +188,24 @@ const kindHeading = computed(() => {
 const isRotatable = computed(
   () => selected.value?.kind === 'component' || selected.value?.kind === 'text',
 );
+const canAlignTrace = computed(() => {
+  const element = selected.value;
+  return element?.kind === 'trace' && hasDiagonalTraceSegments(element.points);
+});
 const detailsHint = computed(() => {
   const element = selected.value;
   if (!element) {
     return '';
   }
   if (element.kind === 'trace') {
-    return `Точек: ${element.points.length}. Ширина линии задаётся в настройках; X/Y сдвигают всю трассу.`;
+    const attached = Boolean(element.startAttachment || element.endAttachment);
+    const attachmentHint = attached
+      ? ' Концы, привязанные к пинам, следуют за ними; сдвиг трассы снимает привязку.'
+      : '';
+    const alignHint = canAlignTrace.value
+      ? ' Кнопка «Выровнять» разложит диагональные участки по горизонтали и вертикали.'
+      : ' Линия уже выровнена по горизонтали и вертикали.';
+    return `Точек: ${element.points.length}. Ширина линии задаётся в настройках; X/Y сдвигают всю трассу. Потяните маркер внутреннего угла, чтобы задать фаску.${attachmentHint}${alignHint}`;
   }
   if (element.kind === 'pin') {
     return 'Отверстие — 50% диаметра площадки.';
@@ -188,10 +214,17 @@ const detailsHint = computed(() => {
     return 'Ширина дуги задаётся настройкой шелкографии.';
   }
   if (element.kind === 'component') {
-    return 'Поворот можно менять здесь или клавишей R.';
+    return 'X/Y — левый верхний угол; первый вывод — точка привязки к сетке. Линии, привязанные к выводам, следуют за компонентом. Поворот можно менять здесь или клавишей R.';
   }
   return '';
 });
+
+function onAlignTrace(): void {
+  if (!canAlignTrace.value) {
+    return;
+  }
+  editor.alignSelectedTrace();
+}
 
 function moveTo(x: number, y: number): void {
   const element = selected.value;
@@ -204,7 +237,10 @@ function moveTo(x: number, y: number): void {
   if (dx === 0 && dy === 0) {
     return;
   }
-  editor.replaceElement(translateElement(element, dx, dy));
+  const moved = translateElement(element, dx, dy);
+  editor.replaceElement(
+    moved.kind === 'trace' ? detachTraceAttachments(moved) : moved,
+  );
 }
 
 function onTextChange(event: Event): void {
@@ -237,7 +273,7 @@ function onSizeChange(value: number): void {
 function onRotationChange(value: number): void {
   const element = selected.value;
   if (element?.kind === 'text' || element?.kind === 'component') {
-    editor.replaceElement({ ...element, rotationDeg: value });
+    editor.setSelectedRotation(value);
   }
 }
 </script>

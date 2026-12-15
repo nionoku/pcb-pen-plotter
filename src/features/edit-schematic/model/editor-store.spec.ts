@@ -1,0 +1,319 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mockRepository = vi.hoisted(() => ({
+  list: vi.fn(),
+  load: vi.fn(),
+  saveSource: vi.fn(),
+  saveArtifacts: vi.fn(),
+  remove: vi.fn(),
+}));
+
+vi.mock('@/entities/schematic/api/schematic-repository', () => ({
+  schematicRepository: mockRepository,
+}));
+
+import { projectComponentPins } from '@/entities/component/lib/pin-projection';
+import { getComponent } from '@/entities/component/model/registry';
+import { useSchematicsStore } from '@/entities/schematic/model/store';
+import type {
+  PinElement,
+  SchematicElement,
+  TraceElement,
+} from '@/entities/schematic/model/types';
+
+import { useEditorStore } from './editor-store';
+
+function traceElements(elements: SchematicElement[]): TraceElement[] {
+  return elements.filter(
+    (element): element is TraceElement => element.kind === 'trace',
+  );
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  mockRepository.list.mockReset();
+  mockRepository.list.mockResolvedValue({ schematics: [], warnings: [] });
+  mockRepository.load.mockReset();
+  mockRepository.load.mockResolvedValue(null);
+  mockRepository.saveSource.mockReset();
+  mockRepository.saveSource.mockResolvedValue(undefined);
+  mockRepository.saveArtifacts.mockReset();
+  mockRepository.saveArtifacts.mockResolvedValue(undefined);
+  mockRepository.remove.mockReset();
+  mockRepository.remove.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
+});
+
+describe('editor store component rotation', () => {
+  it('после поворота возвращает первый вывод на сетку', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Поворот');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addElement({
+      kind: 'component',
+      id: 'component',
+      componentId: 'resistor-axial',
+      x: 19.2,
+      y: 8.8,
+      rotationDeg: 0,
+    });
+    editor.rotateSelected();
+
+    const updated = schematics
+      .getById(created.id)
+      ?.elements.find(element => element.kind === 'component');
+    expect(updated).toMatchObject({
+      rotationDeg: 90,
+      x: 19.52,
+      y: 8.96,
+    });
+    const definition = getComponent('resistor-axial');
+    expect(updated?.kind).toBe('component');
+    if (updated?.kind !== 'component' || !definition) {
+      return;
+    }
+    const firstPin = projectComponentPins(definition, updated)[0];
+    expect(firstPin?.world).toEqual({ x: 25.4, y: 5.08 });
+  });
+
+  it('через setSelectedRotation сохраняет историю отмены', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Поворот');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addElement({
+      kind: 'component',
+      id: 'component',
+      componentId: 'resistor-axial',
+      x: 19.2,
+      y: 8.8,
+      rotationDeg: 0,
+    });
+    editor.setSelectedRotation(180);
+    expect(editor.undoStack.length).toBeGreaterThan(0);
+    editor.undo();
+    const restored = schematics
+      .getById(created.id)
+      ?.elements.find(element => element.kind === 'component');
+    expect(restored).toMatchObject({
+      rotationDeg: 0,
+      x: 19.2,
+      y: 8.8,
+    });
+  });
+});
+
+describe('editor store connections', () => {
+  it('привязывает конец новой линии к пину и ведёт его за пином', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Привязка');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addConnectedPin({ kind: 'pin', id: 'pin', x: 10, y: 0 });
+    editor.addConnectedTrace({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+      ],
+    });
+    let elements = schematics.getById(created.id)?.elements ?? [];
+    let trace = traceElements(elements)[0];
+    expect(trace?.endAttachment).toEqual({
+      kind: 'pin',
+      elementId: 'pin',
+    });
+    const pin = elements.find(
+      (element): element is PinElement => element.kind === 'pin',
+    );
+    expect(pin).toBeDefined();
+    if (!pin) {
+      return;
+    }
+    editor.replaceElement({ ...pin, x: 10, y: 5 });
+    elements = schematics.getById(created.id)?.elements ?? [];
+    trace = traceElements(elements)[0];
+    expect(trace?.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 5 },
+    ]);
+  });
+
+  it('выравнивает выбранную диагональную линию и отменяет выравнивание', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Выравнивание');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addConnectedTrace({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 5 },
+      ],
+    });
+    editor.alignSelectedTrace();
+    let elements = schematics.getById(created.id)?.elements ?? [];
+    expect(traceElements(elements)[0]?.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 5 },
+    ]);
+    expect(editor.undoStack.length).toBeGreaterThan(0);
+    editor.undo();
+    elements = schematics.getById(created.id)?.elements ?? [];
+    expect(traceElements(elements)[0]?.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 5 },
+    ]);
+  });
+
+  it('делит линию новым пином и перестраивает обе части', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Разрез');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addConnectedTrace({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 0 },
+        { x: 20, y: 0 },
+      ],
+    });
+    editor.addConnectedPin({ kind: 'pin', id: 'pin', x: 10, y: 0 });
+    let elements = schematics.getById(created.id)?.elements ?? [];
+    expect(traceElements(elements)).toHaveLength(2);
+    const pin = elements.find(
+      (element): element is PinElement => element.kind === 'pin',
+    );
+    expect(pin).toBeDefined();
+    if (!pin) {
+      return;
+    }
+    editor.replaceElement({ ...pin, x: 10, y: 5 });
+    elements = schematics.getById(created.id)?.elements ?? [];
+    const traces = traceElements(elements);
+    expect(traces).toHaveLength(2);
+    expect(traces.map(trace => trace.points)).toEqual([
+      [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 5 },
+      ],
+      [
+        { x: 10, y: 5 },
+        { x: 10, y: 0 },
+        { x: 20, y: 0 },
+      ],
+    ]);
+  });
+
+  it('ведёт привязанную линию за поворотом компонента', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Поворот привязки');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addConnectedTrace({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 10 },
+        { x: 20, y: 10 },
+      ],
+    });
+    editor.addConnectedComponent({
+      kind: 'component',
+      id: 'component',
+      componentId: 'resistor-axial',
+      x: 19.2,
+      y: 8.8,
+      rotationDeg: 0,
+    });
+    editor.rotateSelected();
+    const elements = schematics.getById(created.id)?.elements ?? [];
+    const component = elements.find(element => element.kind === 'component');
+    const trace = traceElements(elements)[0];
+    expect(component).toMatchObject({
+      rotationDeg: 90,
+      x: 19.52,
+      y: 8.96,
+    });
+    if (!component || component.kind !== 'component') {
+      return;
+    }
+    const definition = getComponent('resistor-axial');
+    const firstPin = definition
+      ? projectComponentPins(definition, component)[0]
+      : undefined;
+    expect(trace?.points[trace.points.length - 1]).toEqual(firstPin?.world);
+    expect(trace?.endAttachment).toEqual({
+      kind: 'component-pin',
+      componentId: 'component',
+      pinId: '1',
+    });
+  });
+
+  it('привязывает трассу к выводу размещённого компонента', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Компонент');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addConnectedTrace({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 10 },
+        { x: 20, y: 10 },
+      ],
+    });
+    editor.addConnectedComponent({
+      kind: 'component',
+      id: 'component',
+      componentId: 'resistor-axial',
+      x: 19.2,
+      y: 8.8,
+      rotationDeg: 0,
+    });
+    let elements = schematics.getById(created.id)?.elements ?? [];
+    let trace = traceElements(elements)[0];
+    expect(trace?.endAttachment).toEqual({
+      kind: 'component-pin',
+      componentId: 'component',
+      pinId: '1',
+    });
+    editor.replaceElement({
+      kind: 'component',
+      id: 'component',
+      componentId: 'resistor-axial',
+      x: 21.2,
+      y: 9.8,
+      rotationDeg: 0,
+    });
+    elements = schematics.getById(created.id)?.elements ?? [];
+    trace = traceElements(elements)[0];
+    expect(trace?.points[trace.points.length - 1]).toEqual({ x: 22, y: 11 });
+  });
+});

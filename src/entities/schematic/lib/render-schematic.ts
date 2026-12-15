@@ -4,15 +4,18 @@
  */
 
 import { getComponent } from '@/entities/component/model/registry';
+import { projectComponentPins } from '@/entities/component/lib/pin-projection';
 import type { ComponentDefinition } from '@/entities/component/model/types';
 import {
   LAYOUT_LAYER_CLASS,
   SILK_LAYER_CLASS,
   formatSvgNumber,
+  layoutDiscMarkup,
   padRingMarkup,
   silkPathMarkup,
 } from '@/shared/lib/pcb-markup';
 import { createHersheyTextPath } from '@/shared/lib/hershey/text';
+import { samePoint } from '@/shared/lib/geometry';
 import type { Point } from '@/shared/lib/geometry';
 
 import { PIN_HOLE_RATIO } from '../model/types';
@@ -26,11 +29,13 @@ import type {
   TraceElement,
 } from '../model/types';
 import {
-  buildPinClipCircles,
+  buildTraceClipCircles,
   chamferPolyline,
   clipPolylineByCircles,
   createJumperArcPoints,
+  isFreeTracePoint,
 } from '../model/trace-geometry';
+import type { ClipCircle, TraceConnectionPad } from '../model/trace-geometry';
 
 function pathData(points: readonly Point[], closed = false): string {
   if (points.length === 0) {
@@ -47,25 +52,39 @@ function pathData(points: readonly Point[], closed = false): string {
 }
 
 function traceStrokeMarkup(d: string, widthMm: number): string {
-  return `<path class="${LAYOUT_LAYER_CLASS}" fill="none" stroke="currentColor" stroke-width="${formatSvgNumber(widthMm)}" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`;
+  return `<path class="${LAYOUT_LAYER_CLASS}" fill="none" stroke="currentColor" stroke-width="${formatSvgNumber(widthMm)}" stroke-linecap="butt" stroke-linejoin="round" d="${d}"/>`;
 }
 
 function renderTrace(
   trace: TraceElement,
   settings: SchematicSettings,
-  clipCircles: ReturnType<typeof buildPinClipCircles>,
+  clipCircles: readonly ClipCircle[],
 ): string {
-  const chamfered = chamferPolyline(trace.points, settings.chamferMm);
+  const chamfered = chamferPolyline(
+    trace.points,
+    settings.chamferMm,
+    trace.cornerChamfers,
+  );
   if (chamfered.length < 2) {
     return '';
   }
   const fragments = clipPolylineByCircles(chamfered, clipCircles);
-  return fragments
+  const parts = fragments
     .filter(fragment => fragment.length >= 2)
     .map(fragment =>
       traceStrokeMarkup(pathData(fragment), settings.traceWidthMm),
-    )
-    .join('\n');
+    );
+  const first = chamfered[0];
+  const last = chamfered[chamfered.length - 1];
+  if (first && isFreeTracePoint(first, clipCircles)) {
+    parts.push(layoutDiscMarkup(first.x, first.y, settings.traceWidthMm));
+  }
+  if (last && (!first || !samePoint(first, last))) {
+    if (isFreeTracePoint(last, clipCircles)) {
+      parts.push(layoutDiscMarkup(last.x, last.y, settings.traceWidthMm));
+    }
+  }
+  return parts.join('\n');
 }
 
 function renderPin(pin: PinElement, settings: SchematicSettings): string {
@@ -124,6 +143,32 @@ function renderComponent(element: ComponentElement): string {
   return `<g class="pcb-component" data-component-id="${definition.id}" transform="${transform}">\n${definition.svg}\n</g>`;
 }
 
+function collectClipPads(schematic: Schematic): TraceConnectionPad[] {
+  const pads: TraceConnectionPad[] = [];
+  for (const element of schematic.elements) {
+    if (element.kind === 'pin') {
+      pads.push({
+        x: element.x,
+        y: element.y,
+        holeDiameterMm: schematic.settings.pinDiameterMm * PIN_HOLE_RATIO,
+      });
+    } else if (element.kind === 'component') {
+      const definition = getComponent(element.componentId);
+      if (!definition) {
+        continue;
+      }
+      for (const { pin, world } of projectComponentPins(definition, element)) {
+        pads.push({
+          x: world.x,
+          y: world.y,
+          holeDiameterMm: pin.holeDiameterMm,
+        });
+      }
+    }
+  }
+  return pads;
+}
+
 /**
  * Внутренняя разметка SVG без корневого элемента и стилей. Используется
  * холстом редактора, который сам задаёт viewBox и масштаб.
@@ -146,11 +191,7 @@ export function renderSchematicArtwork(schematic: Schematic): string {
     (element): element is ComponentElement => element.kind === 'component',
   );
 
-  const clipCircles = buildPinClipCircles(
-    pins,
-    settings.pinDiameterMm,
-    settings.traceWidthMm,
-  );
+  const clipCircles = buildTraceClipCircles(collectClipPads(schematic));
   const layoutParts = [
     ...traces.map(trace => renderTrace(trace, settings, clipCircles)),
     ...pins.map(pin => renderPin(pin, settings)),

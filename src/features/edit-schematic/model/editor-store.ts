@@ -5,12 +5,26 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 
+import { projectComponentPins } from '@/entities/component/lib/pin-projection';
+import { getComponent } from '@/entities/component/model/registry';
 import { useSchematicsStore } from '@/entities/schematic/model/store';
+import { alignTrace } from '@/entities/schematic/model/trace-align';
+import { simplifyTrace } from '@/entities/schematic/model/trace-attachments';
+import {
+  collectPinTargets,
+  connectTargetsToTraces,
+  connectTraceToTargets,
+} from '@/entities/schematic/model/trace-connections';
 import type {
+  ComponentElement,
+  PinElement,
   Schematic,
   SchematicElement,
   SchematicSettings,
+  TraceElement,
 } from '@/entities/schematic/model/types';
+
+import { snapToGrid } from './snapping';
 
 export type EditorTool =
   'select' | 'trace' | 'pin' | 'text' | 'jumper' | 'component';
@@ -174,6 +188,51 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     }
   }
 
+  function addConnectedTrace(trace: TraceElement): void {
+    const id = activeSchematicId.value;
+    const schematic = id ? schematicsStore.getById(id) : undefined;
+    if (!id || !schematic) {
+      return;
+    }
+    const pieces = connectTraceToTargets(
+      simplifyTrace(trace),
+      collectPinTargets(schematic.elements),
+      schematic.settings.chamferMm,
+    );
+    commitElements(elements => [...elements, ...pieces]);
+    selectedId.value = pieces[0]?.id ?? null;
+  }
+
+  function addConnectedPin(pin: PinElement): void {
+    const id = activeSchematicId.value;
+    const schematic = id ? schematicsStore.getById(id) : undefined;
+    if (!id || !schematic) {
+      return;
+    }
+    const targets = collectPinTargets([pin]);
+    const chamferMm = schematic.settings.chamferMm;
+    commitElements(elements => {
+      const connected = connectTargetsToTraces(targets, elements, chamferMm);
+      return [...connected, pin];
+    });
+    selectedId.value = pin.id;
+  }
+
+  function addConnectedComponent(component: ComponentElement): void {
+    const id = activeSchematicId.value;
+    const schematic = id ? schematicsStore.getById(id) : undefined;
+    if (!id || !schematic) {
+      return;
+    }
+    const targets = collectPinTargets([component]);
+    const chamferMm = schematic.settings.chamferMm;
+    commitElements(elements => {
+      const connected = connectTargetsToTraces(targets, elements, chamferMm);
+      return [...connected, component];
+    });
+    selectedId.value = component.id;
+  }
+
   function removeElement(id: string): void {
     commitElements(elements => elements.filter(element => element.id !== id));
     if (selectedId.value === id) {
@@ -193,16 +252,69 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     }
   }
 
+  function rotatedElement(
+    element: SchematicElement,
+    rotationDeg: number,
+  ): SchematicElement {
+    if (element.kind !== 'component' && element.kind !== 'text') {
+      return element;
+    }
+    const normalized = ((rotationDeg % 360) + 360) % 360;
+    const rotated = { ...element, rotationDeg: normalized };
+    if (rotated.kind !== 'component') {
+      return rotated;
+    }
+    const schematic = activeSchematic.value;
+    const definition = getComponent(rotated.componentId);
+    if (
+      !schematic ||
+      !definition ||
+      !schematic.settings.snapToGrid ||
+      !schematic.settings.gridMm
+    ) {
+      return rotated;
+    }
+    const firstPin = projectComponentPins(definition, rotated)[0];
+    if (!firstPin) {
+      return rotated;
+    }
+    const snapped = snapToGrid(firstPin.world, schematic.settings.gridMm);
+    const dx = snapped.x - firstPin.world.x;
+    const dy = snapped.y - firstPin.world.y;
+    if (dx === 0 && dy === 0) {
+      return rotated;
+    }
+    return { ...rotated, x: rotated.x + dx, y: rotated.y + dy };
+  }
+
   function rotateSelected(): void {
     const selected = selectedElement.value;
     if (!selected) {
       return;
     }
     if (selected.kind === 'component' || selected.kind === 'text') {
-      replaceElement({
-        ...selected,
-        rotationDeg: (((selected.rotationDeg + 90) % 360) + 360) % 360,
-      });
+      replaceElement(rotatedElement(selected, selected.rotationDeg + 90));
+    }
+  }
+
+  function alignSelectedTrace(): void {
+    const selected = selectedElement.value;
+    if (selected?.kind !== 'trace') {
+      return;
+    }
+    const aligned = alignTrace(selected);
+    if (aligned !== selected) {
+      replaceElement(aligned);
+    }
+  }
+
+  function setSelectedRotation(rotationDeg: number): void {
+    const selected = selectedElement.value;
+    if (!selected) {
+      return;
+    }
+    if (selected.kind === 'component' || selected.kind === 'text') {
+      replaceElement(rotatedElement(selected, rotationDeg));
     }
   }
 
@@ -267,10 +379,15 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     beginInteraction,
     finishInteraction,
     addElement,
+    addConnectedTrace,
+    addConnectedPin,
+    addConnectedComponent,
     removeElement,
     replaceElement,
     deleteSelected,
     rotateSelected,
+    alignSelectedTrace,
+    setSelectedRotation,
     updateSettings,
     undo,
     redo,

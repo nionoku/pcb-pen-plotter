@@ -3,8 +3,8 @@
  * указателя и цели привязки.
  */
 
+import { projectComponentPins } from '@/entities/component/lib/pin-projection';
 import { getComponent } from '@/entities/component/model/registry';
-import { PIN_HOLE_RATIO } from '@/entities/schematic/model/types';
 import type {
   ComponentElement,
   JumperElement,
@@ -36,6 +36,46 @@ export function getElementAnchor(element: SchematicElement): Point {
     return { ...element.from };
   }
   return { x: element.x, y: element.y };
+}
+
+/**
+ * Точка, по которой элемент выравнивается при перемещении. Для компонента
+ * это первый вывод: так его выводы остаются на сетке и к ним удобно
+ * подключать трассы.
+ */
+export function getElementAlignmentAnchor(element: SchematicElement): Point {
+  if (element.kind === 'component') {
+    const definition = getComponent(element.componentId);
+    const firstPin = definition
+      ? projectComponentPins(definition, element)[0]
+      : undefined;
+    if (firstPin) {
+      return { ...firstPin.world };
+    }
+  }
+  return getElementAnchor(element);
+}
+
+export function setTraceCornerChamfer(
+  element: TraceElement,
+  cornerIndex: number,
+  chamferMm: number,
+): TraceElement {
+  const overrideIndex = cornerIndex - 1;
+  if (
+    overrideIndex < 0 ||
+    overrideIndex >= element.points.length - 2 ||
+    !Number.isFinite(chamferMm) ||
+    chamferMm < 0
+  ) {
+    return element;
+  }
+  const overrides = element.cornerChamfers ? [...element.cornerChamfers] : [];
+  while (overrides.length <= overrideIndex) {
+    overrides.push(null);
+  }
+  overrides[overrideIndex] = chamferMm;
+  return { ...element, cornerChamfers: overrides };
 }
 
 export function translateElement(
@@ -140,7 +180,11 @@ function traceBounds(
   element: TraceElement,
   schematic: Schematic,
 ): ElementBounds | null {
-  const points = chamferPolyline(element.points, schematic.settings.chamferMm);
+  const points = chamferPolyline(
+    element.points,
+    schematic.settings.chamferMm,
+    element.cornerChamfers,
+  );
   const bounds = boundsOfPoints(points);
   if (!bounds) {
     return null;
@@ -320,6 +364,7 @@ export function hitTestElements(
     const points = chamferPolyline(
       element.points,
       schematic.settings.chamferMm,
+      element.cornerChamfers,
     );
     if (
       distanceToTrace(points, point) <=
@@ -353,6 +398,25 @@ export function collectSnapTargets(schematic: Schematic): Point[] {
   return targets;
 }
 
-export function pinHoleRadius(schematic: Schematic): number {
-  return (schematic.settings.pinDiameterMm * PIN_HOLE_RATIO) / 2;
+/**
+ * Цели привязки для трассы: кроме концов трасс и перемычек это центры
+ * схематических пинов и выводов компонентов, чтобы линия точно приходила
+ * в площадку.
+ */
+export function collectLineSnapTargets(schematic: Schematic): Point[] {
+  const targets = collectSnapTargets(schematic);
+  for (const element of schematic.elements) {
+    if (element.kind === 'pin') {
+      targets.push({ x: element.x, y: element.y });
+    } else if (element.kind === 'component') {
+      const definition = getComponent(element.componentId);
+      if (!definition) {
+        continue;
+      }
+      for (const { world } of projectComponentPins(definition, element)) {
+        targets.push(world);
+      }
+    }
+  }
+  return targets;
 }

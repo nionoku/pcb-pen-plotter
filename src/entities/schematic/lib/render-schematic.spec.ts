@@ -73,20 +73,96 @@ describe('renderSchematicArtwork', () => {
       job => job.kind === 'stroke' && job.widthMm === 1,
     );
     expect(traceJobs.length).toBe(2);
+    for (const job of traceJobs) {
+      if (job.kind === 'stroke') {
+        expect(job.lineCap).toBe('butt');
+      }
+    }
     const fragments = traceJobs.map(job =>
       job.kind === 'stroke' ? job.points : [],
     );
     for (const fragment of fragments) {
       for (const point of fragment) {
         expect(Math.hypot(point.x - 20, point.y - 10)).toBeGreaterThanOrEqual(
-          1.3 - 0.001,
+          0.4 - 0.001,
         );
       }
     }
+    const fillJobs = parsed.jobs.filter(job => job.kind === 'fill');
+    expect(fillJobs.length).toBe(2);
     const jumper = parsed.jobs.find(
       job => job.kind === 'stroke' && job.widthMm === 0.3,
     );
     expect(jumper).toBeDefined();
+  });
+
+  it('доводит трассу до кольца вывода компонента, не заходя в отверстие', () => {
+    const schematic = createSchematic('Компонент');
+    schematic.settings.traceWidthMm = 1;
+    schematic.settings.chamferMm = 0;
+    schematic.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points: [
+          { x: 10, y: 10 },
+          { x: 20, y: 10 },
+        ],
+      },
+      {
+        kind: 'component',
+        id: 'component',
+        componentId: 'resistor-axial',
+        x: 19.2,
+        y: 8.8,
+        rotationDeg: 0,
+      },
+    ];
+    const parsed = parseSvgArtwork(renderSchematicSvg(schematic));
+    const traceJob = parsed.jobs.find(
+      job => job.kind === 'stroke' && job.widthMm === 1,
+    );
+    expect(traceJob?.kind).toBe('stroke');
+    if (!traceJob || traceJob.kind !== 'stroke') {
+      return;
+    }
+    const end = traceJob.points[traceJob.points.length - 1];
+    expect(end?.x).toBeCloseTo(19.6, 3);
+    expect(end?.y).toBeCloseTo(10, 3);
+    expect(traceJob.lineCap).toBe('butt');
+    expect(parsed.jobs.filter(job => job.kind === 'fill').length).toBe(1);
+  });
+
+  it('рисует индивидуальную фаску угла трассы', () => {
+    const schematic = createSchematic('Фаска');
+    schematic.settings.chamferMm = 0;
+    schematic.settings.widthMm = 20;
+    schematic.settings.heightMm = 20;
+    schematic.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points: [
+          { x: 0, y: 0 },
+          { x: 10, y: 0 },
+          { x: 10, y: 10 },
+        ],
+        cornerChamfers: [2],
+      },
+    ];
+    const parsed = parseSvgArtwork(renderSchematicSvg(schematic));
+    const traceJob = parsed.jobs.find(
+      job => job.kind === 'stroke' && job.widthMm === 1,
+    );
+    expect(traceJob?.kind).toBe('stroke');
+    if (traceJob?.kind === 'stroke') {
+      expect(traceJob.points).toEqual([
+        { x: 0, y: 0 },
+        { x: 8, y: 0 },
+        { x: 10, y: 2 },
+        { x: 10, y: 10 },
+      ]);
+    }
   });
 
   it('экспортирует автономный SVG с размерами в мм', () => {

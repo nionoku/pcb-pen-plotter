@@ -142,6 +142,41 @@ describe('useSchematicsStore', () => {
     expect(store.saveState).toBe('error');
   });
 
+  it('при загрузке подключает существующие трассы к пинам на линии', async () => {
+    const store = setupStore();
+    const schematic = createSchematic('Миграция');
+    schematic.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points: [
+          { x: 0, y: 0 },
+          { x: 20, y: 0 },
+        ],
+      },
+      { kind: 'pin', id: 'pin', x: 10, y: 0 },
+    ];
+    mockRepository.list.mockResolvedValue({
+      schematics: [schematic],
+      warnings: [],
+    });
+    await store.loadAll();
+    const loaded = store.getById(schematic.id);
+    const traces = loaded?.elements.filter(element => element.kind === 'trace');
+    expect(traces).toHaveLength(2);
+    if (!traces) {
+      return;
+    }
+    expect(traces[0]?.endAttachment).toEqual({
+      kind: 'pin',
+      elementId: 'pin',
+    });
+    expect(traces[1]?.startAttachment).toEqual({
+      kind: 'pin',
+      elementId: 'pin',
+    });
+  });
+
   it('переименовывает и обновляет дату изменения', async () => {
     const store = setupStore();
     await store.loadAll();

@@ -7,10 +7,25 @@ import type { Point } from '@/shared/lib/geometry';
 
 export type { Point };
 
+export type TraceEndpointAttachment =
+  | { kind: 'pin'; elementId: string }
+  | { kind: 'component-pin'; componentId: string; pinId: string };
+
 export interface TraceElement {
   kind: 'trace';
   id: string;
   points: Point[];
+  /**
+   * Индивидуальные фаски внутренних углов. Индекс i соответствует вершине
+   * points[i + 1]; null или отсутствие элемента — общая настройка chamferMm.
+   */
+  cornerChamfers?: Array<number | null>;
+  /**
+   * Привязка конца линии к центру пина. Пока привязка есть, конец всегда
+   * находится в центре пина, а выровненная линия сохраняет H/V.
+   */
+  startAttachment?: TraceEndpointAttachment;
+  endAttachment?: TraceEndpointAttachment;
 }
 
 export interface PinElement {

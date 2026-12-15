@@ -16,10 +16,15 @@ import {
 } from 'clipper-lib';
 import type { Path, Paths } from 'clipper-lib';
 
-import { EPSILON, samePoint } from '@/shared/lib/geometry';
+import { EPSILON, distance, samePoint } from '@/shared/lib/geometry';
 import type { Point } from '@/shared/lib/geometry';
 
-import type { FillJob, StrokeJob, ToolpathJob } from './svg-parser';
+import type {
+  FillJob,
+  StrokeJob,
+  StrokeLineCap,
+  ToolpathJob,
+} from './svg-parser';
 
 export interface ToolpathPass {
   points: Point[];
@@ -71,16 +76,101 @@ function buildStrokeOutline(
   points: readonly Point[],
   widthMm: number,
   closed: boolean,
+  lineCap: StrokeLineCap,
 ): Paths {
   const offset = new ClipperOffset(2, ARC_TOLERANCE);
   offset.AddPath(
     toIntPath(points),
     JoinType.jtRound,
-    closed ? EndType.etClosedLine : EndType.etOpenRound,
+    closed
+      ? EndType.etClosedLine
+      : lineCap === 'butt'
+        ? EndType.etOpenButt
+        : EndType.etOpenRound,
   );
   const solution: Paths = [];
   offset.Execute(solution, (widthMm / 2) * SCALE);
   return validContours(solution);
+}
+
+/**
+ * Укорачивает открытую ломаную с двух концов на заданное расстояние.
+ * Нужна для штрихов с плоским торцом: круглый след маркера не должен
+ * выходить за торец.
+ */
+function trimOpenPath(points: readonly Point[], trimMm: number): Point[] {
+  if (points.length < 2 || trimMm <= EPSILON) {
+    return points.map(point => ({ ...point }));
+  }
+  const cumulative: number[] = [0];
+  for (let index = 1; index < points.length; index += 1) {
+    const previous = points[index - 1];
+    const current = points[index];
+    if (!previous || !current) {
+      continue;
+    }
+    cumulative.push((cumulative[index - 1] ?? 0) + distance(previous, current));
+  }
+  const total = cumulative[cumulative.length - 1] ?? 0;
+  const startDistance = trimMm;
+  const endDistance = total - trimMm;
+  if (endDistance <= startDistance + EPSILON) {
+    return [];
+  }
+  const pointAt = (target: number): Point | null => {
+    const first = points[0];
+    const last = points[points.length - 1];
+    if (!first || !last) {
+      return null;
+    }
+    if (target <= EPSILON) {
+      return { x: first.x, y: first.y };
+    }
+    if (target >= total - EPSILON) {
+      return { x: last.x, y: last.y };
+    }
+    for (let index = 1; index < points.length; index += 1) {
+      const start = points[index - 1];
+      const end = points[index];
+      const before = cumulative[index - 1] ?? 0;
+      const after = cumulative[index] ?? before;
+      if (!start || !end || after < target - EPSILON) {
+        continue;
+      }
+      const length = after - before;
+      if (length <= EPSILON) {
+        continue;
+      }
+      const t = (target - before) / length;
+      return {
+        x: start.x + (end.x - start.x) * t,
+        y: start.y + (end.y - start.y) * t,
+      };
+    }
+    return null;
+  };
+  const startPoint = pointAt(startDistance);
+  const endPoint = pointAt(endDistance);
+  if (!startPoint || !endPoint) {
+    return [];
+  }
+  const result: Point[] = [startPoint];
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const pointDistance = cumulative[index] ?? 0;
+    const point = points[index];
+    if (
+      point &&
+      pointDistance > startDistance + EPSILON &&
+      pointDistance < endDistance - EPSILON
+    ) {
+      result.push({ x: point.x, y: point.y });
+    }
+  }
+  const last = result[result.length - 1];
+  if (!last || !samePoint(last, endPoint)) {
+    result.push(endPoint);
+  }
+  return result;
 }
 
 function normalizeStrokePoints(
@@ -106,6 +196,7 @@ export function strokePasses(
   widthMm: number,
   penWidthMm: number,
   closed: boolean,
+  lineCap: StrokeLineCap = 'round',
 ): ToolpathPass[] {
   if (points.length < 2 || widthMm <= EPSILON || penWidthMm <= EPSILON) {
     return [];
@@ -115,11 +206,11 @@ export function strokePasses(
     return [];
   }
   const centerline: ToolpathPass = { points: normalized, closed };
-  const outline = buildStrokeOutline(normalized, widthMm, closed);
+  const outline = buildStrokeOutline(normalized, widthMm, closed, lineCap);
   if (outline.length === 0) {
     return [centerline];
   }
-  const passes: ToolpathPass[] = [centerline];
+  const contours: ToolpathPass[] = [];
   let remaining: Paths = outline;
   for (;;) {
     const inner = offsetClosedRegion(remaining, -penWidthMm / 2);
@@ -127,10 +218,20 @@ export function strokePasses(
       break;
     }
     for (const contour of inner) {
-      passes.push({ points: fromIntPath(contour), closed: true });
+      contours.push({ points: fromIntPath(contour), closed: true });
     }
     remaining = offsetClosedRegion(remaining, -penWidthMm);
   }
+  const passes: ToolpathPass[] = [];
+  if (lineCap === 'butt' && !closed && contours.length > 0) {
+    const trimmed = trimOpenPath(normalized, penWidthMm / 2);
+    if (trimmed.length >= 2) {
+      passes.push({ points: trimmed, closed: false });
+    }
+  } else {
+    passes.push(centerline);
+  }
+  passes.push(...contours);
   return passes;
 }
 
@@ -188,7 +289,13 @@ export function collectPasses(
   for (const job of jobs) {
     if (isStrokeJob(job)) {
       passes.push(
-        ...strokePasses(job.points, job.widthMm, penWidthMm, job.closed),
+        ...strokePasses(
+          job.points,
+          job.widthMm,
+          penWidthMm,
+          job.closed,
+          job.lineCap,
+        ),
       );
     } else if (isFillJob(job)) {
       passes.push(...fillPasses(job.paths, job.fillRule, penWidthMm));

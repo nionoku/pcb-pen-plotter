@@ -58,6 +58,16 @@ describe('parseSvgArtwork', () => {
     }
   });
 
+  it('читает плоский торец штриха', () => {
+    const svg = `${SVG_HEADER}<line x1="0" y1="0" x2="10" y2="0" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt"/></svg>`;
+    const parsed = parseSvgArtwork(svg);
+    const job = parsed.jobs[0];
+    expect(job?.kind).toBe('stroke');
+    if (job?.kind === 'stroke') {
+      expect(job.lineCap).toBe('butt');
+    }
+  });
+
   it('поддерживает evenodd для двух окружностей в одном path', () => {
     const ring =
       'M10 10 m-5 0 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 m2 0 a3 3 0 1 1 -6 0 a3 3 0 1 1 6 0';

@@ -49,6 +49,25 @@ function strokeCircle(
   })}/>`;
 }
 
+/** Сплошной диск слоя макета — закруглённый торец или площадка без отверстия. */
+export function layoutDiscMarkup(
+  cx: number,
+  cy: number,
+  diameterMm: number,
+): string {
+  if (!(diameterMm > 0)) {
+    throw new RangeError('Диаметр диска должен быть положительным.');
+  }
+  return `<circle ${attributes({
+    class: LAYOUT_LAYER_CLASS,
+    cx,
+    cy,
+    r: diameterMm / 2,
+    fill: 'currentColor',
+    stroke: 'none',
+  })}/>`;
+}
+
 /** Контактная площадка-кольцо: внешний диаметр и диаметр отверстия в мм. */
 export function padRingMarkup(
   cx: number,
@@ -60,14 +79,7 @@ export function padRingMarkup(
     throw new RangeError('Диаметр площадки должен быть положительным.');
   }
   if (holeDiameterMm <= 0) {
-    return `<circle ${attributes({
-      class: LAYOUT_LAYER_CLASS,
-      cx,
-      cy,
-      r: outerDiameterMm / 2,
-      fill: 'currentColor',
-      stroke: 'none',
-    })}/>`;
+    return layoutDiscMarkup(cx, cy, outerDiameterMm);
   }
   if (holeDiameterMm >= outerDiameterMm) {
     throw new RangeError('Отверстие должно быть меньше диаметра площадки.');

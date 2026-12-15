@@ -15,6 +15,7 @@ export type IconName =
   | 'duplicate'
   | 'select'
   | 'trace'
+  | 'align'
   | 'pin'
   | 'text'
   | 'jumper'
@@ -49,6 +50,7 @@ export const ICON_PATHS: Record<IconName, string[]> = {
   duplicate: ['M8 8h11a1 1 0 0 1 1 1v11H8V8Z', 'M4 16V5a1 1 0 0 1 1-1h11'],
   select: ['M5 3l14 8-6 2-2 6L5 3Z'],
   trace: ['M4 18h6v-6h10', 'M4 18v-8'],
+  align: ['M4 18h8V6h8'],
   pin: [
     'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z',
     'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',

@@ -17,6 +17,7 @@ import type {
   SchematicSettings,
   TextElement,
   TraceElement,
+  TraceEndpointAttachment,
 } from './types';
 
 const SAFE_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
@@ -46,6 +47,52 @@ function readId(value: unknown, fallback?: string): string | null {
     return value;
   }
   return fallback && SAFE_ID_PATTERN.test(fallback) ? fallback : null;
+}
+
+function readTraceAttachment(
+  value: unknown,
+): TraceEndpointAttachment | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  if (
+    value['kind'] === 'pin' &&
+    typeof value['elementId'] === 'string' &&
+    value['elementId'].length > 0
+  ) {
+    return { kind: 'pin', elementId: value['elementId'] };
+  }
+  if (
+    value['kind'] === 'component-pin' &&
+    typeof value['componentId'] === 'string' &&
+    value['componentId'].length > 0 &&
+    typeof value['pinId'] === 'string' &&
+    value['pinId'].length > 0
+  ) {
+    return {
+      kind: 'component-pin',
+      componentId: value['componentId'],
+      pinId: value['pinId'],
+    };
+  }
+  return undefined;
+}
+
+function readCornerChamfers(
+  value: unknown,
+  maxLength: number,
+): Array<number | null> | undefined {
+  if (!Array.isArray(value) || maxLength <= 0) {
+    return undefined;
+  }
+  const result = value
+    .slice(0, maxLength)
+    .map(entry =>
+      typeof entry === 'number' && Number.isFinite(entry) && entry >= 0
+        ? entry
+        : null,
+    );
+  return result.length > 0 ? result : undefined;
 }
 
 function readPoint(value: unknown): Point | null {
@@ -106,6 +153,23 @@ function readElements(
         : [];
       if (points.length >= 2) {
         const trace: TraceElement = { kind: 'trace', id, points };
+        const cornerChamfers = readCornerChamfers(
+          candidate['cornerChamfers'],
+          points.length - 2,
+        );
+        if (cornerChamfers) {
+          trace.cornerChamfers = cornerChamfers;
+        }
+        const startAttachment = readTraceAttachment(
+          candidate['startAttachment'],
+        );
+        if (startAttachment) {
+          trace.startAttachment = startAttachment;
+        }
+        const endAttachment = readTraceAttachment(candidate['endAttachment']);
+        if (endAttachment) {
+          trace.endAttachment = endAttachment;
+        }
         result.push(trace);
       }
     } else if (kind === 'pin') {

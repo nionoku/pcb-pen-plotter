@@ -28,6 +28,20 @@ describe('component registry', () => {
       expect(component.source.title.length).toBeGreaterThan(0);
       expect(component.sizeMm.widthMm).toBeGreaterThan(0);
       expect(component.sizeMm.heightMm).toBeGreaterThan(0);
+      expect(component.pins.length).toBeGreaterThan(0);
+      const pinIds = new Set(component.pins.map(pin => pin.id));
+      expect(pinIds.size).toBe(component.pins.length);
+      for (const pin of component.pins) {
+        expect(Number.isFinite(pin.x)).toBe(true);
+        expect(Number.isFinite(pin.y)).toBe(true);
+        expect(pin.x).toBeGreaterThanOrEqual(0);
+        expect(pin.y).toBeGreaterThanOrEqual(0);
+        expect(pin.x).toBeLessThanOrEqual(component.sizeMm.widthMm);
+        expect(pin.y).toBeLessThanOrEqual(component.sizeMm.heightMm);
+        expect(pin.padDiameterMm).toBeGreaterThan(0);
+        expect(pin.holeDiameterMm).toBeGreaterThanOrEqual(0);
+        expect(pin.holeDiameterMm).toBeLessThan(pin.padDiameterMm);
+      }
       expect(component.svg.trim().startsWith('<g')).toBe(true);
       expect(component.svg.trim().endsWith('</g>')).toBe(true);
       expect(component.svg).not.toContain('<text');

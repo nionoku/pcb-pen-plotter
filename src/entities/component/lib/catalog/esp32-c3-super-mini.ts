@@ -3,13 +3,13 @@
  */
 
 import {
-  padRingMarkup,
   silkDotMarkup,
   silkRectMarkup,
   silkTextMarkup,
 } from '@/shared/lib/pcb-markup';
 
-import type { ComponentDefinition } from '../../model/types';
+import type { ComponentDefinition, ComponentPin } from '../../model/types';
+import { pinsMarkup } from '../pins-markup';
 
 const PIN_PITCH_MM = 2.54;
 const ROW_SPACING_MM = 15.24;
@@ -21,13 +21,24 @@ const ROW_X_LEFT_MM = (BOARD_WIDTH_MM - ROW_SPACING_MM) / 2;
 const ROW_X_RIGHT_MM = ROW_X_LEFT_MM + ROW_SPACING_MM;
 const FIRST_PIN_Y_MM = (BOARD_HEIGHT_MM - PIN_PITCH_MM * 7) / 2;
 
-const pads = Array.from({ length: 8 }, (_, index) => {
+const pins: ComponentPin[] = [];
+for (let index = 0; index < 8; index += 1) {
   const y = FIRST_PIN_Y_MM + index * PIN_PITCH_MM;
-  return [
-    padRingMarkup(ROW_X_LEFT_MM, y, PAD_DIAMETER_MM, PAD_HOLE_MM),
-    padRingMarkup(ROW_X_RIGHT_MM, y, PAD_DIAMETER_MM, PAD_HOLE_MM),
-  ].join('\n    ');
-}).join('\n    ');
+  pins.push({
+    id: String(index + 1),
+    x: ROW_X_LEFT_MM,
+    y,
+    padDiameterMm: PAD_DIAMETER_MM,
+    holeDiameterMm: PAD_HOLE_MM,
+  });
+  pins.push({
+    id: String(16 - index),
+    x: ROW_X_RIGHT_MM,
+    y,
+    padDiameterMm: PAD_DIAMETER_MM,
+    holeDiameterMm: PAD_HOLE_MM,
+  });
+}
 
 const esp32C3SuperMini: ComponentDefinition = {
   id: 'esp32-c3-super-mini',
@@ -42,8 +53,9 @@ const esp32C3SuperMini: ComponentDefinition = {
     ${silkDotMarkup(ROW_X_LEFT_MM, 1.25, 0.16)}
     ${silkTextMarkup('ESP32-C3', { x: 9, y: 10.2, sizeMm: 1.7, strokeWidthMm: 0.2 })}
     ${silkTextMarkup('Super Mini', { x: 9, y: 12.3, sizeMm: 1.15, strokeWidthMm: 0.16 })}
-    ${pads}
+    ${pinsMarkup(pins)}
   </g>`,
+  pins,
   source: {
     title:
       'ESP32-C3 SuperMini — dimensions 22.52 × 18 mm (2 × 8 pins, 15.24 mm between rows)',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { snapLineCandidate, snapPoint, snapToGrid } from './snapping';
+import { snapPoint, snapToGrid } from './snapping';
 
 describe('snapping', () => {
   it('округляет к сетке', () => {
@@ -39,34 +39,12 @@ describe('snapping', () => {
     expect(free).toEqual({ x: 10.2, y: 10.1 });
   });
 
-  it('ограничивает следующую точку трассы горизонталью или вертикалью', () => {
+  it('не выравнивает точку по оси при привязке к сетке', () => {
     expect(
-      snapLineCandidate(
-        { x: 0, y: 0 },
-        { x: 10.4, y: 3.2 },
-        { gridMm: 1, snapToGrid: true, targets: [], thresholdMm: 1 },
-      ),
-    ).toEqual({ x: 10, y: 0 });
-    expect(
-      snapLineCandidate(
-        { x: 0, y: 0 },
+      snapPoint(
         { x: 3.2, y: 10.4 },
         { gridMm: 1, snapToGrid: true, targets: [], thresholdMm: 1 },
       ),
-    ).toEqual({ x: 0, y: 10 });
-  });
-
-  it('притягивает конец линии к цели на той же оси', () => {
-    const candidate = snapLineCandidate(
-      { x: 0, y: 0 },
-      { x: 9.8, y: 5 },
-      {
-        gridMm: 1,
-        snapToGrid: true,
-        targets: [{ x: 10, y: 0 }],
-        thresholdMm: 0.5,
-      },
-    );
-    expect(candidate).toEqual({ x: 10, y: 0 });
+    ).toEqual({ x: 3, y: 10 });
   });
 });

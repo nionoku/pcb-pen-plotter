@@ -23,6 +23,22 @@ export interface ComponentSize {
   heightMm: number;
 }
 
+/**
+ * Вывод (контактная площадка) компонента в локальных координатах.
+ * Первый вывод в массиве используется как точка привязки при размещении.
+ */
+export interface ComponentPin {
+  /** Постоянный идентификатор вывода, например «1». */
+  id: string;
+  /** Координаты центра площадки в мм относительно левого верхнего угла. */
+  x: number;
+  y: number;
+  /** Внешний диаметр контактной площадки в мм. */
+  padDiameterMm: number;
+  /** Диаметр отверстия в мм; 0 — сплошная площадка без отверстия. */
+  holeDiameterMm: number;
+}
+
 export interface ComponentDefinition {
   /** Уникальный kebab-case идентификатор, совпадает с именем файла. */
   id: string;
@@ -32,6 +48,11 @@ export interface ComponentDefinition {
   sizeMm: ComponentSize;
   /** Внутренний SVG группы в мм, начало координат — левый верхний угол. */
   svg: string;
+  /**
+   * Все подключаемые выводы компонента. По ним строятся цели привязки
+   * трасс и обрезка линий вокруг отверстий площадок.
+   */
+  pins: ComponentPin[];
   source: ComponentSource;
   tags?: string[];
 }

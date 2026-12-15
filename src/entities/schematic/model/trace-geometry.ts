@@ -1,5 +1,5 @@
 /**
- * @fileoverview Геометрия трасс: фаски и разрыв линий пинами.
+ * @fileoverview Геометрия трасс: фаски и обрезка вокруг отверстий площадок.
  */
 
 import {
@@ -17,6 +17,61 @@ export interface ClipCircle {
   radius: number;
 }
 
+export interface TraceCornerHandle {
+  /** Индекс внутренней вершины в массиве точек трассы. */
+  cornerIndex: number;
+  /** Текущее положение маркера — середина срезанной кромки. */
+  point: Point;
+  /** Текущая эффективная фаска, мм. */
+  chamferMm: number;
+  /** Максимально допустимая фаска для этого угла, мм. */
+  maxChamferMm: number;
+}
+
+interface CornerCut {
+  previous: Point;
+  current: Point;
+  next: Point;
+  previousLength: number;
+  nextLength: number;
+  maxChamferMm: number;
+  cut: number;
+}
+
+function resolveCornerCut(
+  points: readonly Point[],
+  cornerIndex: number,
+  chamferMm: number,
+  cornerChamfers?: readonly (number | null)[],
+): CornerCut | null {
+  const previous = points[cornerIndex - 1];
+  const current = points[cornerIndex];
+  const next = points[cornerIndex + 1];
+  if (!previous || !current || !next) {
+    return null;
+  }
+  const previousLength = distance(previous, current);
+  const nextLength = distance(current, next);
+  if (previousLength <= EPSILON || nextLength <= EPSILON) {
+    return null;
+  }
+  const override = cornerChamfers?.[cornerIndex - 1];
+  const requested =
+    override === null || override === undefined ? chamferMm : override;
+  const safeRequested =
+    Number.isFinite(requested) && requested > 0 ? requested : 0;
+  const maxChamferMm = Math.min(previousLength, nextLength) * 0.45;
+  return {
+    previous,
+    current,
+    next,
+    previousLength,
+    nextLength,
+    maxChamferMm,
+    cut: Math.min(safeRequested, maxChamferMm),
+  };
+}
+
 export function normalizeTracePoints(points: readonly Point[]): Point[] {
   const result: Point[] = [];
   for (const point of points) {
@@ -31,22 +86,23 @@ export function normalizeTracePoints(points: readonly Point[]): Point[] {
 export function chamferPolyline(
   points: readonly Point[],
   chamferMm: number,
+  cornerChamfers?: readonly (number | null)[],
 ): Point[] {
   const source = normalizeTracePoints(points);
-  if (source.length < 3 || !Number.isFinite(chamferMm) || chamferMm <= 0) {
+  if (source.length < 3) {
     return source;
   }
   const result: Point[] = [{ ...(source[0] as Point) }];
   for (let index = 1; index < source.length - 1; index += 1) {
-    const previous = source[index - 1];
-    const current = source[index];
-    const next = source[index + 1];
-    if (!previous || !current || !next) {
+    const corner = resolveCornerCut(source, index, chamferMm, cornerChamfers);
+    if (!corner) {
+      const current = source[index];
+      if (current) {
+        result.push({ ...current });
+      }
       continue;
     }
-    const previousLength = distance(previous, current);
-    const nextLength = distance(current, next);
-    const cut = Math.min(chamferMm, previousLength * 0.45, nextLength * 0.45);
+    const { previous, current, next, previousLength, nextLength, cut } = corner;
     if (cut <= EPSILON) {
       result.push({ ...current });
       continue;
@@ -66,6 +122,107 @@ export function chamferPolyline(
   }
   result.push({ ...(source[source.length - 1] as Point) });
   return normalizeTracePoints(result);
+}
+
+/**
+ * Эффективные срезы углов после ограничения длинами соседних сегментов.
+ * Массив индексируется номерами вершин; у концов и у прямых углов без
+ * фаски значение равно нулю.
+ */
+export function getTraceCornerCuts(
+  points: readonly Point[],
+  chamferMm: number,
+  cornerChamfers?: readonly (number | null)[],
+): number[] {
+  const cuts = new Array<number>(points.length).fill(0);
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const corner = resolveCornerCut(points, index, chamferMm, cornerChamfers);
+    if (corner) {
+      cuts[index] = corner.cut;
+    }
+  }
+  return cuts;
+}
+
+export function getTraceCornerHandles(
+  points: readonly Point[],
+  chamferMm: number,
+  cornerChamfers?: readonly (number | null)[],
+): TraceCornerHandle[] {
+  const handles: TraceCornerHandle[] = [];
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const corner = resolveCornerCut(points, index, chamferMm, cornerChamfers);
+    if (!corner) {
+      continue;
+    }
+    const unitPreviousX =
+      (corner.previous.x - corner.current.x) / corner.previousLength;
+    const unitPreviousY =
+      (corner.previous.y - corner.current.y) / corner.previousLength;
+    const unitNextX = (corner.next.x - corner.current.x) / corner.nextLength;
+    const unitNextY = (corner.next.y - corner.current.y) / corner.nextLength;
+    const offsetX = (unitPreviousX + unitNextX) / 2;
+    const offsetY = (unitPreviousY + unitNextY) / 2;
+    if (Math.hypot(offsetX, offsetY) <= EPSILON) {
+      continue;
+    }
+    handles.push({
+      cornerIndex: index,
+      point:
+        corner.cut > EPSILON
+          ? {
+              x: roundNumber(corner.current.x + offsetX * corner.cut),
+              y: roundNumber(corner.current.y + offsetY * corner.cut),
+            }
+          : { ...corner.current },
+      chamferMm: corner.cut,
+      maxChamferMm: corner.maxChamferMm,
+    });
+  }
+  return handles;
+}
+
+/**
+ * Размер фаски, соответствующий положению указателя при перетаскивании
+ * маркера угла. Указатель проецируется на биссектрису угла.
+ */
+export function chamferFromPointer(
+  points: readonly Point[],
+  cornerIndex: number,
+  pointer: Point,
+): number | null {
+  const corner = resolveCornerCut(points, cornerIndex, 0);
+  if (!corner) {
+    return null;
+  }
+  const unitPreviousX =
+    (corner.previous.x - corner.current.x) / corner.previousLength;
+  const unitPreviousY =
+    (corner.previous.y - corner.current.y) / corner.previousLength;
+  const unitNextX = (corner.next.x - corner.current.x) / corner.nextLength;
+  const unitNextY = (corner.next.y - corner.current.y) / corner.nextLength;
+  const offsetX = (unitPreviousX + unitNextX) / 2;
+  const offsetY = (unitPreviousY + unitNextY) / 2;
+  const denominator = offsetX * offsetX + offsetY * offsetY;
+  if (denominator <= EPSILON) {
+    return null;
+  }
+  const raw =
+    ((pointer.x - corner.current.x) * offsetX +
+      (pointer.y - corner.current.y) * offsetY) /
+    denominator;
+  return roundNumber(Math.min(corner.maxChamferMm, Math.max(0, raw)));
+}
+
+export function isFreeTracePoint(
+  point: Point,
+  clipCircles: readonly ClipCircle[],
+): boolean {
+  return clipCircles.every(
+    circle =>
+      Math.hypot(point.x - circle.x, point.y - circle.y) >
+      circle.radius + EPSILON,
+  );
 }
 
 interface Interval {
@@ -229,13 +386,26 @@ export function clipPolylineByCircles(
   );
 }
 
-export function buildPinClipCircles(
-  pins: readonly { x: number; y: number }[],
-  pinDiameterMm: number,
-  traceWidthMm: number,
+export interface TraceConnectionPad {
+  readonly x: number;
+  readonly y: number;
+  /** Диаметр отверстия площадки; 0 — сплошная площадка без отверстия. */
+  readonly holeDiameterMm: number;
+}
+
+/**
+ * Окружности, по которым обрезается осевая линия трассы: радиус равен
+ * радиусу отверстия. Штрих заканчивается у отверстия плоским торцом
+ * (linecap butt), поэтому не закрывает отверстие и не имеет закругления.
+ */
+export function buildTraceClipCircles(
+  pads: readonly TraceConnectionPad[],
 ): ClipCircle[] {
-  const radius = pinDiameterMm / 2 + traceWidthMm / 2;
-  return pins.map(pin => ({ x: pin.x, y: pin.y, radius }));
+  return pads
+    .filter(
+      pad => Number.isFinite(pad.holeDiameterMm) && pad.holeDiameterMm > 0,
+    )
+    .map(pad => ({ x: pad.x, y: pad.y, radius: pad.holeDiameterMm / 2 }));
 }
 
 export function distanceToTrace(

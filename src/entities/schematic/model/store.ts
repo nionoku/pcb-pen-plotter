@@ -16,6 +16,8 @@ import { createId } from '@/shared/lib/id';
 import { schematicRepository } from '../api/schematic-repository';
 import { renderSchematicSvg } from '../lib/render-schematic';
 import { cloneSchematic, createSchematic } from './defaults';
+import { resolveAttachedTraces } from './trace-attachments';
+import { connectSchematicTraces } from './trace-connections';
 import type { Schematic } from './types';
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -196,6 +198,16 @@ export const useSchematicsStore = defineStore('schematics', () => {
       try {
         const result = await schematicRepository.list();
         schematics.value = result.schematics;
+        for (const schematic of schematics.value) {
+          const migrated = connectSchematicTraces(
+            schematic.elements,
+            schematic.settings.chamferMm,
+          );
+          if (migrated !== schematic.elements) {
+            schematic.elements = migrated;
+            scheduleSave(schematic.id);
+          }
+        }
         loadWarnings.value = result.warnings;
         status.value = 'ready';
       } catch (error) {
@@ -230,6 +242,10 @@ export const useSchematicsStore = defineStore('schematics', () => {
       return;
     }
     mutate(schematic);
+    const resolved = resolveAttachedTraces(schematic.elements);
+    if (resolved !== schematic.elements) {
+      schematic.elements = resolved;
+    }
     schematic.updatedAt = new Date().toISOString();
     scheduleSave(id);
   }

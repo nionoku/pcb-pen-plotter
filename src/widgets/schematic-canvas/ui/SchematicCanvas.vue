@@ -20,7 +20,10 @@
       Холст макета платы. V — выбор, L — линия, P — пин, T — надпись, J —
       перемычка. Колесо мыши — масштаб, средняя кнопка или пробел с
       перетаскиванием — панорама. Escape отменяет текущее действие, Ctrl+Z
-      отменяет изменение.
+      отменяет изменение. У выбранной линии маркеры внутренних углов задают
+      фаску перетаскиванием. Пин на пути линии делит её и остаётся привязанным;
+      линия следует за пином при его перемещении. Сегменты линии можно вести под
+      любым углом; выбранную линию можно выровнять в инспекторе.
     </p>
 
     <div
@@ -131,6 +134,23 @@
             stroke-dasharray="4 3"
             vector-effect="non-scaling-stroke"
           />
+          <g
+            v-if="cornerHandles.length > 0"
+            class="canvas__corner-handles"
+          >
+            <circle
+              v-for="handle in cornerHandles"
+              :key="handle.cornerIndex"
+              class="canvas__corner-handle"
+              :cx="handle.point.x"
+              :cy="handle.point.y"
+              :r="cornerHandleRadius"
+              fill="var(--color-surface)"
+              stroke="var(--color-accent)"
+              stroke-width="2"
+              vector-effect="non-scaling-stroke"
+            />
+          </g>
           <path
             v-if="activeTracePath"
             :d="activeTracePath"
@@ -345,10 +365,18 @@ import {
   watch,
 } from 'vue';
 
+import { getComponentOriginForPin } from '@/entities/component/lib/pin-projection';
 import { getComponent } from '@/entities/component/model/registry';
 import type { ComponentDefinition } from '@/entities/component/model/types';
 import { renderSchematicArtwork } from '@/entities/schematic/lib/render-schematic';
-import { createJumperArcPoints } from '@/entities/schematic/model/trace-geometry';
+import { detachTraceAttachments } from '@/entities/schematic/model/trace-attachments';
+import { findNearestVisibleTracePoint } from '@/entities/schematic/model/trace-connections';
+import {
+  chamferFromPointer,
+  createJumperArcPoints,
+  getTraceCornerHandles,
+} from '@/entities/schematic/model/trace-geometry';
+import type { TraceCornerHandle } from '@/entities/schematic/model/trace-geometry';
 import type {
   ComponentElement,
   JumperElement,
@@ -359,14 +387,16 @@ import type {
 } from '@/entities/schematic/model/types';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 import {
+  collectLineSnapTargets,
   collectSnapTargets,
-  getElementAnchor,
+  getElementAlignmentAnchor,
   getElementBounds,
   hitTestElements,
+  setTraceCornerChamfer,
   translateElement,
 } from '@/features/edit-schematic/model/element-geometry';
 import {
-  snapLineCandidate,
+  nearestTarget,
   snapPoint,
   snapToGrid,
 } from '@/features/edit-schematic/model/snapping';
@@ -400,11 +430,20 @@ interface DragState {
   lastDy: number;
 }
 
+interface CornerDragState {
+  id: string;
+  cornerIndex: number;
+  original: TraceElement;
+  before: SchematicElement[];
+  lastChamfer: number | null;
+}
+
 const MIN_SCALE = 0.2;
 const MAX_SCALE = 200;
 const FIT_PADDING = 28;
 const SNAP_THRESHOLD_PX = 8;
 const HIT_THRESHOLD_PX = 6;
+const CORNER_HANDLE_HIT_PX = 10;
 const NUMBER_FORMATTER = new Intl.NumberFormat('ru-RU', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -436,6 +475,7 @@ const pendingTextPoint = ref<Point | null>(null);
 
 let panState: PanState | null = null;
 let dragState: DragState | null = null;
+let cornerDragState: CornerDragState | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let fittedForId: string | null = null;
 
@@ -453,7 +493,10 @@ const artwork = computed(() => {
   const current = schematic.value;
   return current ? renderSchematicArtwork(current) : '';
 });
-const snapTargets = computed(() =>
+const lineSnapTargets = computed(() =>
+  schematic.value ? collectLineSnapTargets(schematic.value) : [],
+);
+const pinSnapTargets = computed(() =>
   schematic.value ? collectSnapTargets(schematic.value) : [],
 );
 
@@ -514,6 +557,26 @@ const selectionRect = computed(() => {
   };
 });
 
+const selectedTrace = computed<TraceElement | null>(() => {
+  const selected = editor.selectedElement;
+  return selected?.kind === 'trace' ? selected : null;
+});
+
+const cornerHandles = computed<TraceCornerHandle[]>(() => {
+  const trace = selectedTrace.value;
+  const current = schematic.value;
+  if (!trace || !current || editor.tool !== 'select') {
+    return [];
+  }
+  return getTraceCornerHandles(
+    trace.points,
+    current.settings.chamferMm,
+    trace.cornerChamfers,
+  );
+});
+
+const cornerHandleRadius = computed(() => 4 / viewState.scale);
+
 const activeTracePath = computed(() => {
   const points = activeTrace.value;
   return points && points.length >= 2 ? pointsToPath(points) : '';
@@ -551,10 +614,15 @@ const componentGhost = computed<ComponentDefinition | null>(() => {
 
 const ghostTransform = computed(() => {
   const cursor = snapCursor.value;
-  if (!cursor) {
+  const definition = componentGhost.value;
+  if (!cursor || !definition) {
     return '';
   }
-  return `translate(${roundNumber(cursor.x)} ${roundNumber(cursor.y)})`;
+  const firstPin = definition.pins[0];
+  const origin = firstPin
+    ? getComponentOriginForPin(definition, firstPin, cursor, 0)
+    : cursor;
+  return `translate(${roundNumber(origin.x)} ${roundNumber(origin.y)})`;
 });
 
 const pinPreviewVisible = computed(
@@ -600,15 +668,15 @@ const readout = computed(() => {
 
 const hint = computed(() => {
   if (editor.tool === 'select') {
-    return 'Выбор: щелчок — выделить, перетаскивание — переместить. Колесо — масштаб, средняя кнопка или пробел — панорама.';
+    return 'Выбор: щелчок — выделить, перетаскивание — переместить. У выбранной линии маркеры внутренних углов задают фаску; кнопка «Выровнять» в инспекторе раскладывает диагональные участки по горизонтали и вертикали. Привязанные концы следуют за пинами; сдвиг самой линии снимает привязку. Колесо — масштаб, средняя кнопка или пробел — панорама.';
   }
   if (editor.tool === 'trace') {
     return activeTrace.value
-      ? 'Линия: щелчок — следующая точка, двойной щелчок или Enter — завершить, Esc — отмена.'
-      : 'Линия: щелчок — начать трассу. Сегменты только горизонтальные и вертикальные.';
+      ? 'Линия: щелчок — следующая точка, двойной щелчок или Enter — завершить, Esc — отмена. Угол любой; концы притягиваются к пинам и выводам компонентов, пины и выводы на пути делят линию.'
+      : 'Линия: щелчок — начать трассу. Сегменты можно вести под любым углом; точки притягиваются к сетке, пинам и выводам компонентов, а пины и выводы на пути делят линию. После рисования линию можно выровнять в инспекторе.';
   }
   if (editor.tool === 'pin') {
-    return 'Пин: щелчок — поставить контакт. Линия, попавшая под площадку, обрывается у её края.';
+    return 'Пин: щелчок — поставить контакт. Рядом с трассой пин притягивается к её осевой, делит линию и остаётся привязанным; трасса заканчивается у отверстия плоским торцом.';
   }
   if (editor.tool === 'text') {
     return 'Надпись: щелчок — указать место и ввести текст.';
@@ -620,7 +688,7 @@ const hint = computed(() => {
   }
   const component = componentGhost.value;
   return component
-    ? `Компонент: щелчок — разместить «${component.name}», Esc — отмена.`
+    ? `Компонент: щелчок — разместить «${component.name}» (первый вывод в указанную точку), Esc — отмена.`
     : 'Компонент: выберите элемент в библиотеке.';
 });
 
@@ -731,7 +799,8 @@ function getSnapOptions(): {
   return {
     gridMm: current?.settings.gridMm ?? 1,
     snapToGrid: current?.settings.snapToGrid ?? false,
-    targets: snapTargets.value,
+    targets:
+      editor.tool === 'trace' ? lineSnapTargets.value : pinSnapTargets.value,
     thresholdMm: SNAP_THRESHOLD_PX / viewState.scale,
   };
 }
@@ -743,14 +812,29 @@ function placementPoint(raw: Point): Point {
   }
   const options = getSnapOptions();
   if (editor.tool === 'trace') {
-    const points = activeTrace.value;
-    const last = points?.[points.length - 1];
-    return last
-      ? snapLineCandidate(last, raw, options)
-      : snapPoint(raw, options);
+    return snapPoint(raw, options);
   }
   if (editor.tool === 'pin') {
-    return snapPoint(raw, options);
+    const pointTarget = nearestTarget(
+      raw,
+      options.targets,
+      options.thresholdMm,
+    );
+    const linePoint = current
+      ? findNearestVisibleTracePoint(
+          current.elements,
+          current.settings.chamferMm,
+          raw,
+          options.thresholdMm,
+        )
+      : null;
+    if (pointTarget) {
+      return pointTarget;
+    }
+    if (linePoint) {
+      return linePoint;
+    }
+    return options.snapToGrid ? snapToGrid(raw, options.gridMm) : raw;
   }
   if (
     editor.tool === 'text' ||
@@ -842,7 +926,7 @@ function updateDrag(board: Point): void {
   if (!state || !current) {
     return;
   }
-  const anchor = getElementAnchor(state.original);
+  const anchor = getElementAlignmentAnchor(state.original);
   const rawTarget = {
     x: anchor.x + (board.x - state.startBoard.x),
     y: anchor.y + (board.y - state.startBoard.y),
@@ -858,11 +942,13 @@ function updateDrag(board: Point): void {
   state.lastDx = dx;
   state.lastDy = dy;
   editor.updateElementsLive(elements =>
-    elements.map(element =>
-      element.id === state.id
-        ? translateElement(state.original, dx, dy)
-        : element,
-    ),
+    elements.map(element => {
+      if (element.id !== state.id) {
+        return element;
+      }
+      const moved = translateElement(state.original, dx, dy);
+      return moved.kind === 'trace' ? detachTraceAttachments(moved) : moved;
+    }),
   );
 }
 
@@ -876,6 +962,71 @@ function finishDrag(): void {
   editor.finishInteraction(state.before);
 }
 
+function findCornerHandle(board: Point): TraceCornerHandle | null {
+  if (editor.tool !== 'select') {
+    return null;
+  }
+  const threshold = CORNER_HANDLE_HIT_PX / viewState.scale;
+  let nearest: TraceCornerHandle | null = null;
+  let nearestDistance = threshold;
+  for (const handle of cornerHandles.value) {
+    const currentDistance = distance(board, handle.point);
+    if (currentDistance <= nearestDistance) {
+      nearest = handle;
+      nearestDistance = currentDistance;
+    }
+  }
+  return nearest;
+}
+
+function startCornerDrag(handle: TraceCornerHandle): void {
+  const selected = selectedTrace.value;
+  if (!selected) {
+    return;
+  }
+  cornerDragState = {
+    id: selected.id,
+    cornerIndex: handle.cornerIndex,
+    original: JSON.parse(JSON.stringify(selected)) as TraceElement,
+    before: editor.beginInteraction(),
+    lastChamfer: handle.chamferMm,
+  };
+  dragging.value = true;
+}
+
+function updateCornerDrag(board: Point): void {
+  const state = cornerDragState;
+  if (!state) {
+    return;
+  }
+  const chamfer = chamferFromPointer(
+    state.original.points,
+    state.cornerIndex,
+    board,
+  );
+  if (chamfer === null || chamfer === state.lastChamfer) {
+    return;
+  }
+  state.lastChamfer = chamfer;
+  editor.updateElementsLive(elements =>
+    elements.map(element =>
+      element.id === state.id && element.kind === 'trace'
+        ? setTraceCornerChamfer(state.original, state.cornerIndex, chamfer)
+        : element,
+    ),
+  );
+}
+
+function finishCornerDrag(): void {
+  const state = cornerDragState;
+  if (!state) {
+    return;
+  }
+  cornerDragState = null;
+  dragging.value = false;
+  editor.finishInteraction(state.before);
+}
+
 function finishTrace(): void {
   const points = activeTrace.value;
   activeTrace.value = null;
@@ -885,7 +1036,7 @@ function finishTrace(): void {
       id: createId(),
       points: points.map(point => ({ x: point.x, y: point.y })),
     };
-    editor.addElement(trace);
+    editor.addConnectedTrace(trace);
   }
   if (pointer.value && editor.tool === 'trace') {
     snapCursor.value = placementPoint(pointer.value);
@@ -899,7 +1050,7 @@ function placePin(point: Point): void {
     x: point.x,
     y: point.y,
   };
-  editor.addElement(pin);
+  editor.addConnectedPin(pin);
 }
 
 function placeJumper(point: Point): void {
@@ -925,18 +1076,23 @@ function placeJumper(point: Point): void {
 
 function placeComponent(point: Point): void {
   const componentId = editor.armedComponentId;
-  if (!componentId || !getComponent(componentId)) {
+  const definition = componentId ? getComponent(componentId) : undefined;
+  if (!componentId || !definition) {
     return;
   }
+  const firstPin = definition.pins[0];
+  const origin = firstPin
+    ? getComponentOriginForPin(definition, firstPin, point, 0)
+    : point;
   const component: ComponentElement = {
     kind: 'component',
     id: createId(),
     componentId,
-    x: point.x,
-    y: point.y,
+    x: origin.x,
+    y: origin.y,
     rotationDeg: 0,
   };
-  editor.addElement(component);
+  editor.addConnectedComponent(component);
   editor.setTool('select');
   snapCursor.value = null;
 }
@@ -1002,7 +1158,12 @@ function handlePointerDown(event: PointerEvent): void {
   capturePointer(event);
   switch (editor.tool) {
     case 'select': {
-      startSelection(board);
+      const handle = findCornerHandle(board);
+      if (handle) {
+        startCornerDrag(handle);
+      } else {
+        startSelection(board);
+      }
       break;
     }
     case 'trace': {
@@ -1059,6 +1220,10 @@ function handlePointerMove(event: PointerEvent): void {
       (event.clientY - panState.startClientY) / viewState.scale;
     return;
   }
+  if (cornerDragState) {
+    updateCornerDrag(board);
+    return;
+  }
   if (dragState) {
     updateDrag(board);
     return;
@@ -1070,6 +1235,11 @@ function handlePointerUp(event: PointerEvent): void {
   if (panState) {
     panState = null;
     panning.value = false;
+    releasePointer(event);
+    return;
+  }
+  if (cornerDragState) {
+    finishCornerDrag();
     releasePointer(event);
     return;
   }
@@ -1086,6 +1256,9 @@ function handlePointerCancel(event: PointerEvent): void {
     panState = null;
     panning.value = false;
   }
+  if (cornerDragState) {
+    finishCornerDrag();
+  }
   if (dragState) {
     finishDrag();
   }
@@ -1093,7 +1266,7 @@ function handlePointerCancel(event: PointerEvent): void {
 }
 
 function handlePointerLeave(): void {
-  if (panState || dragState) {
+  if (panState || dragState || cornerDragState) {
     return;
   }
   pointer.value = null;
@@ -1170,7 +1343,8 @@ function handleDrop(event: DragEvent): void {
   const componentId =
     event.dataTransfer?.getData('application/x-pcb-component') ||
     event.dataTransfer?.getData('text/plain');
-  if (!componentId || !getComponent(componentId)) {
+  const definition = componentId ? getComponent(componentId) : undefined;
+  if (!componentId || !definition) {
     return;
   }
   const board = toBoard(event);
@@ -1181,15 +1355,19 @@ function handleDrop(event: DragEvent): void {
   const point = current.settings.snapToGrid
     ? snapToGrid(board, current.settings.gridMm)
     : board;
+  const firstPin = definition.pins[0];
+  const origin = firstPin
+    ? getComponentOriginForPin(definition, firstPin, point, 0)
+    : point;
   const component: ComponentElement = {
     kind: 'component',
     id: createId(),
     componentId,
-    x: point.x,
-    y: point.y,
+    x: origin.x,
+    y: origin.y,
     rotationDeg: 0,
   };
-  editor.addElement(component);
+  editor.addConnectedComponent(component);
   editor.setTool('select');
   pointer.value = board;
   snapCursor.value = null;
@@ -1198,6 +1376,7 @@ function handleDrop(event: DragEvent): void {
 function cancelInteractions(): void {
   panState = null;
   dragState = null;
+  cornerDragState = null;
   panning.value = false;
   dragging.value = false;
   spacePressed.value = false;

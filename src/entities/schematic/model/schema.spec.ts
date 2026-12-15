@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+
+import { createSchematic } from './defaults';
+import { parseSchematic } from './schema';
+import type { Point } from './types';
+
+const points: Point[] = [
+  { x: 0, y: 0 },
+  { x: 5, y: 0 },
+  { x: 10, y: 0 },
+  { x: 10, y: 5 },
+  { x: 10, y: 10 },
+];
+
+describe('parseSchematic', () => {
+  it('сохраняет индивидуальные фаски углов', () => {
+    const raw = createSchematic('Фаски');
+    raw.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points,
+        cornerChamfers: [2, null, 4],
+      },
+    ];
+    const parsed = parseSchematic(raw);
+    expect(parsed?.elements[0]).toMatchObject({
+      kind: 'trace',
+      cornerChamfers: [2, null, 4],
+    });
+  });
+
+  it('сохраняет привязки концов трассы', () => {
+    const raw = createSchematic('Привязки');
+    raw.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points,
+        startAttachment: { kind: 'pin', elementId: 'pin-1' },
+        endAttachment: {
+          kind: 'component-pin',
+          componentId: 'component-1',
+          pinId: '2',
+        },
+      },
+    ];
+    const parsed = parseSchematic(raw);
+    expect(parsed?.elements[0]).toMatchObject({
+      kind: 'trace',
+      startAttachment: { kind: 'pin', elementId: 'pin-1' },
+      endAttachment: {
+        kind: 'component-pin',
+        componentId: 'component-1',
+        pinId: '2',
+      },
+    });
+  });
+
+  it('отбрасывает некорректные привязки', () => {
+    const raw = createSchematic('Привязки');
+    raw.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points,
+        startAttachment: { kind: 'pin', elementId: '' },
+        endAttachment: { kind: 'pin', elementId: 'ok' },
+      },
+    ];
+    const parsed = parseSchematic(raw);
+    expect(parsed?.elements[0]).toMatchObject({
+      kind: 'trace',
+      endAttachment: { kind: 'pin', elementId: 'ok' },
+    });
+    const trace = parsed?.elements[0];
+    expect(
+      trace?.kind === 'trace' ? trace.startAttachment : undefined,
+    ).toBeUndefined();
+  });
+
+  it('отбрасывает лишние и некорректные значения фасок', () => {
+    const raw = createSchematic('Фаски');
+    raw.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points,
+        cornerChamfers: [2, -1, 3, 4, 5],
+      },
+    ];
+    const parsed = parseSchematic(raw);
+    expect(parsed?.elements[0]).toMatchObject({
+      kind: 'trace',
+      cornerChamfers: [2, null, 3],
+    });
+  });
+});

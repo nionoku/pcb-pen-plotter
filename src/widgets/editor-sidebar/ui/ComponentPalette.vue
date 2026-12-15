@@ -5,7 +5,8 @@
   >
     <h2 :id="titleId">Компоненты</h2>
     <p class="hint component-palette__intro">
-      Кликните компонент и укажите место на холсте или перетащите его на холст.
+      Кликните компонент и укажите место на холсте или перетащите его. Первый
+      вывод встанет в указанную точку и привяжется к сетке.
     </p>
     <div
       v-for="group in groups"
@@ -28,7 +29,7 @@
             editor.tool === 'component' &&
             editor.armedComponentId === component.id
           "
-          :title="`${component.description} Кликните, затем укажите место на холсте, или перетащите.`"
+          :title="`${component.description} Кликните, затем укажите место на холсте, или перетащите. Первый вывод встанет в указанную точку.`"
           draggable="true"
           @click="editor.armComponent(component.id)"
           @dragstart="handleDragStart($event, component.id)"

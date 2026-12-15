@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { createSchematic } from '@/entities/schematic/model/defaults';
-import type { Schematic } from '@/entities/schematic/model/types';
+import type { Schematic, TraceElement } from '@/entities/schematic/model/types';
 
 import {
+  collectLineSnapTargets,
   collectSnapTargets,
+  getElementAlignmentAnchor,
   getElementAnchor,
   getElementBounds,
   hitTestElements,
+  setTraceCornerChamfer,
   translateElement,
 } from './element-geometry';
 
@@ -110,5 +113,50 @@ describe('element geometry', () => {
       { x: 40, y: 10 },
       { x: 50, y: 10 },
     ]);
+  });
+
+  it('добавляет к целям линии центры пинов и выводов компонентов', () => {
+    const targets = collectLineSnapTargets(schematicWithElements());
+    expect(targets).toEqual([
+      { x: 10, y: 10 },
+      { x: 30, y: 10 },
+      { x: 40, y: 10 },
+      { x: 50, y: 10 },
+      { x: 20, y: 10 },
+      { x: 10.88, y: 21.12 },
+      { x: 10.88, y: 31.28 },
+    ]);
+  });
+
+  it('задаёт индивидуальную фаску угла, не меняя исходную трассу', () => {
+    const trace: TraceElement = {
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 20, y: 10 },
+      ],
+      cornerChamfers: [1, null],
+    };
+    const updated = setTraceCornerChamfer(trace, 2, 2.5);
+    expect(updated.cornerChamfers).toEqual([1, 2.5]);
+    expect(trace.cornerChamfers).toEqual([1, null]);
+  });
+
+  it('выравнивает компонент по первому выводу', () => {
+    const schematic = schematicWithElements();
+    const component = schematic.elements.find(
+      element => element.kind === 'component',
+    );
+    expect(component).toBeDefined();
+    if (!component) {
+      return;
+    }
+    expect(getElementAlignmentAnchor(component)).toEqual({
+      x: 10.88,
+      y: 21.12,
+    });
   });
 });

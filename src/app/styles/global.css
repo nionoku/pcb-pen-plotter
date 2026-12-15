@@ -165,9 +165,15 @@ pre {
   color: var(--color-accent);
 }
 
-.button-link:disabled {
+.button-link:disabled,
+.button-link[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.button-link[aria-disabled='true']:hover {
+  border-color: var(--color-border);
+  color: var(--color-text);
 }
 
 .button-link--primary {

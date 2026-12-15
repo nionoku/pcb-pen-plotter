@@ -102,6 +102,21 @@ describe('strokePasses', () => {
     expect(strokePasses([], 1, 0.75, false)).toEqual([]);
     expect(strokePasses(horizontalLine(), 0, 0.75, false)).toEqual([]);
   });
+
+  it('для плоского торца укорачивает центральный проход и не выходит за конец', () => {
+    const passes = strokePasses(horizontalLine(), 1, 0.75, false, 'butt');
+    expect(passes.length).toBe(2);
+    const centerline = passes[0];
+    expect(centerline?.closed).toBe(false);
+    expect(centerline?.points[0]?.x).toBeCloseTo(0.375, 3);
+    expect(centerline?.points[centerline.points.length - 1]?.x).toBeCloseTo(
+      19.625,
+      3,
+    );
+    expect(isCovered({ x: 20, y: 0 }, passes, 0.75)).toBe(true);
+    expect(isCovered({ x: 20.1, y: 0 }, passes, 0.75)).toBe(false);
+    expect(isCovered({ x: -0.1, y: 0 }, passes, 0.75)).toBe(false);
+  });
 });
 
 describe('fillPasses', () => {
