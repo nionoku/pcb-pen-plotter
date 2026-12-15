@@ -30,6 +30,37 @@ describe('parseSchematic', () => {
     });
   });
 
+  it('сохраняет индивидуальную ширину линии и окантовку пина', () => {
+    const raw = createSchematic('Размеры');
+    raw.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points,
+        widthMm: 2.5,
+      },
+      {
+        kind: 'pin',
+        id: 'pin',
+        x: 3,
+        y: 4,
+        outlineWidthMm: 0.3,
+      },
+    ];
+    const parsed = parseSchematic(raw);
+    expect(parsed?.elements[0]).toMatchObject({
+      kind: 'trace',
+      widthMm: 2.5,
+    });
+    expect(parsed?.elements[1]).toEqual({
+      kind: 'pin',
+      id: 'pin',
+      x: 3,
+      y: 4,
+      outlineWidthMm: 0.3,
+    });
+  });
+
   it('сохраняет точку-цель', () => {
     const raw = createSchematic('Точка');
     raw.elements = [{ kind: 'dot', id: 'dot', x: 1.5, y: 2.5 }];

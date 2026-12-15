@@ -96,6 +96,85 @@ describe('renderSchematicArtwork', () => {
     expect(jumper).toBeDefined();
   });
 
+  it('рисует индивидуальную ширину линии', () => {
+    const schematic = createSchematic('Индивидуальная ширина');
+    schematic.settings.traceWidthMm = 1;
+    schematic.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points: [
+          { x: 10, y: 10 },
+          { x: 20, y: 10 },
+        ],
+        widthMm: 2,
+      },
+    ];
+    const parsed = parseSvgArtwork(renderSchematicSvg(schematic));
+    expect(parsed.warnings).toEqual([]);
+    const stroke = parsed.jobs.find(job => job.kind === 'stroke');
+    expect(stroke?.kind).toBe('stroke');
+    if (stroke?.kind === 'stroke') {
+      expect(stroke.widthMm).toBe(2);
+    }
+  });
+
+  it('рисует индивидуальную окантовку пина', () => {
+    const schematic = createSchematic('Окантовка');
+    schematic.settings.pinDiameterMm = 1.6;
+    schematic.elements = [
+      {
+        kind: 'pin',
+        id: 'pin',
+        x: 10,
+        y: 10,
+        outlineWidthMm: 0.3,
+      },
+    ];
+    const artwork = renderSchematicArtwork(schematic);
+    expect(artwork).toContain('stroke-width="0.3"');
+    expect(artwork).toContain('r="0.65"');
+    const parsed = parseSvgArtwork(renderSchematicSvg(schematic));
+    expect(parsed.warnings).toEqual([]);
+    const stroke = parsed.jobs.find(job => job.kind === 'stroke');
+    expect(stroke?.kind).toBe('stroke');
+    if (stroke?.kind === 'stroke') {
+      expect(stroke.widthMm).toBeCloseTo(0.3, 5);
+    }
+  });
+
+  it('обрезает трассу по отверстию пина с индивидуальной окантовкой', () => {
+    const schematic = createSchematic('Отверстие пина');
+    schematic.settings.traceWidthMm = 1;
+    schematic.settings.pinDiameterMm = 1.6;
+    schematic.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points: [
+          { x: 0, y: 10 },
+          { x: 20, y: 10 },
+        ],
+      },
+      {
+        kind: 'pin',
+        id: 'pin',
+        x: 20,
+        y: 10,
+        outlineWidthMm: 0.6,
+      },
+    ];
+    const parsed = parseSvgArtwork(renderSchematicSvg(schematic));
+    expect(parsed.warnings).toEqual([]);
+    const trace = parsed.jobs.find(
+      job => job.kind === 'stroke' && job.widthMm === 1,
+    );
+    expect(trace?.kind).toBe('stroke');
+    if (trace?.kind === 'stroke') {
+      expect(trace.points[trace.points.length - 1]?.x).toBeCloseTo(19.8, 3);
+    }
+  });
+
   it('рисует точку в слое макета', () => {
     const schematic = createSchematic('Точка');
     schematic.elements = [{ kind: 'dot', id: 'dot-1', x: 10, y: 20 }];

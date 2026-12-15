@@ -48,6 +48,7 @@
         :min="0.05"
         :max="20"
         :step="0.05"
+        hint="Значение по умолчанию; у выбранной линии можно задать своё."
         @update:model-value="update({ traceWidthMm: $event })"
       />
       <NumberField
@@ -56,7 +57,7 @@
         :min="0.2"
         :max="20"
         :step="0.05"
-        hint="Внешний диаметр площадки; отверстие — 50%."
+        hint="Внешний диаметр площадки; по умолчанию отверстие — 50%. Окантовка настраивается у выбранного пина."
         @update:model-value="update({ pinDiameterMm: $event })"
       />
       <NumberField

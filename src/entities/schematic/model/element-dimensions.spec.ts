@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+
+import { createDefaultSchematicSettings } from './defaults';
+import {
+  getDefaultPinOutlineWidthMm,
+  getPinPadGeometry,
+  getTraceWidthMm,
+} from './element-dimensions';
+import type { PinElement, TraceElement } from './types';
+
+const settings = createDefaultSchematicSettings();
+const pin: PinElement = { kind: 'pin', id: 'pin', x: 0, y: 0 };
+const trace: TraceElement = {
+  kind: 'trace',
+  id: 'trace',
+  points: [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+  ],
+};
+
+describe('element dimensions', () => {
+  it('использует общую ширину линии по умолчанию', () => {
+    expect(getTraceWidthMm(trace, settings)).toBe(settings.traceWidthMm);
+  });
+
+  it('использует индивидуальную ширину линии', () => {
+    expect(getTraceWidthMm({ ...trace, widthMm: 2.4 }, settings)).toBe(2.4);
+  });
+
+  it('строит геометрию пина по умолчанию', () => {
+    expect(getPinPadGeometry(pin, settings)).toEqual({
+      outerDiameterMm: 1.6,
+      holeDiameterMm: 0.8,
+      outlineWidthMm: 0.4,
+    });
+    expect(getDefaultPinOutlineWidthMm(settings)).toBe(0.4);
+  });
+
+  it('пересчитывает отверстие пина при индивидуальной окантовке', () => {
+    expect(
+      getPinPadGeometry({ ...pin, outlineWidthMm: 0.3 }, settings),
+    ).toEqual({
+      outerDiameterMm: 1.6,
+      holeDiameterMm: 1,
+      outlineWidthMm: 0.3,
+    });
+  });
+
+  it('не даёт окантовке выйти за половину внешнего диаметра', () => {
+    expect(getPinPadGeometry({ ...pin, outlineWidthMm: 2 }, settings)).toEqual({
+      outerDiameterMm: 1.6,
+      holeDiameterMm: 0,
+      outlineWidthMm: 0.8,
+    });
+  });
+});

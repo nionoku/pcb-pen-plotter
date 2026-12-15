@@ -26,6 +26,8 @@ export interface TraceElement {
    */
   startAttachment?: TraceEndpointAttachment;
   endAttachment?: TraceEndpointAttachment;
+  /** Индивидуальная ширина линии; если не задана — из настроек схемы. */
+  widthMm?: number;
 }
 
 export interface PinElement {
@@ -33,6 +35,8 @@ export interface PinElement {
   id: string;
   x: number;
   y: number;
+  /** Индивидуальная толщина кольца площадки; если не задана — из настроек схемы. */
+  outlineWidthMm?: number;
 }
 
 /**

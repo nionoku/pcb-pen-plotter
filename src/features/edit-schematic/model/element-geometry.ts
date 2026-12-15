@@ -15,6 +15,7 @@ import type {
   TextElement,
   TraceElement,
 } from '@/entities/schematic/model/types';
+import { getTraceWidthMm } from '@/entities/schematic/model/element-dimensions';
 import { distanceToTrace } from '@/entities/schematic/model/trace-geometry';
 import { createJumperLinePoints } from '@/entities/schematic/model/trace-geometry';
 import { chamferPolyline } from '@/entities/schematic/model/trace-geometry';
@@ -190,7 +191,7 @@ function traceBounds(
   if (!bounds) {
     return null;
   }
-  const half = schematic.settings.traceWidthMm / 2;
+  const half = getTraceWidthMm(element, schematic.settings) / 2;
   return {
     minX: bounds.minX - half,
     minY: bounds.minY - half,
@@ -394,7 +395,7 @@ export function hitTestElements(
     );
     if (
       distanceToTrace(points, point) <=
-      schematic.settings.traceWidthMm / 2 + tolerance
+      getTraceWidthMm(element, schematic.settings) / 2 + tolerance
     ) {
       return element.id;
     }

@@ -1,18 +1,5 @@
 <template>
   <div class="page-container page-container--wide">
-    <p class="editor-page__back">
-      <RouterLink
-        class="editor-page__back-link"
-        :to="listRoute"
-      >
-        <AppIcon
-          name="arrow-left"
-          :size="16"
-        />
-        Все схемы
-      </RouterLink>
-    </p>
-
     <div
       v-if="isLoading"
       class="editor-page__state"

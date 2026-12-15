@@ -72,6 +72,29 @@ describe('element geometry', () => {
     expect(hitTestElements(schematic, { x: 20, y: 11.5 }, 1)).toBe('pin');
   });
 
+  it('учитывает индивидуальную ширину линии', () => {
+    const schematic = createSchematic('Толстая линия');
+    schematic.settings.traceWidthMm = 1;
+    const trace: TraceElement = {
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 10, y: 10 },
+        { x: 30, y: 10 },
+      ],
+      widthMm: 2,
+    };
+    schematic.elements = [trace];
+    expect(getElementBounds(trace, schematic)).toEqual({
+      minX: 9,
+      minY: 9,
+      maxX: 31,
+      maxY: 11,
+    });
+    expect(hitTestElements(schematic, { x: 10, y: 10.9 }, 0)).toBe('trace');
+    expect(hitTestElements(schematic, { x: 10, y: 11.1 }, 0)).toBeNull();
+  });
+
   it('находит точку и строит её границы', () => {
     const schematic = schematicWithElements();
     expect(hitTestElements(schematic, { x: 25, y: 10 }, 0.5)).toBe('dot');

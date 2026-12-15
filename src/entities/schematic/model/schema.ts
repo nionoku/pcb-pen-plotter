@@ -154,6 +154,9 @@ function readElements(
         : [];
       if (points.length >= 2) {
         const trace: TraceElement = { kind: 'trace', id, points };
+        if (isFiniteNumber(candidate['widthMm']) && candidate['widthMm'] > 0) {
+          trace.widthMm = candidate['widthMm'];
+        }
         const cornerChamfers = readCornerChamfers(
           candidate['cornerChamfers'],
           points.length - 2,
@@ -177,6 +180,12 @@ function readElements(
       const point = readPoint(candidate);
       if (point) {
         const pin: PinElement = { kind: 'pin', id, x: point.x, y: point.y };
+        if (
+          isFiniteNumber(candidate['outlineWidthMm']) &&
+          candidate['outlineWidthMm'] > 0
+        ) {
+          pin.outlineWidthMm = candidate['outlineWidthMm'];
+        }
         result.push(pin);
       }
     } else if (kind === 'dot') {

@@ -18,7 +18,10 @@ import { createHersheyTextPath } from '@/shared/lib/hershey/text';
 import { samePoint } from '@/shared/lib/geometry';
 import type { Point } from '@/shared/lib/geometry';
 
-import { PIN_HOLE_RATIO } from '../model/types';
+import {
+  getPinPadGeometry,
+  getTraceWidthMm,
+} from '../model/element-dimensions';
 import type {
   ComponentElement,
   DotElement,
@@ -69,31 +72,31 @@ function renderTrace(
   if (chamfered.length < 2) {
     return '';
   }
+  const widthMm = getTraceWidthMm(trace, settings);
   const fragments = clipPolylineByCircles(chamfered, clipCircles);
   const parts = fragments
     .filter(fragment => fragment.length >= 2)
-    .map(fragment =>
-      traceStrokeMarkup(pathData(fragment), settings.traceWidthMm),
-    );
+    .map(fragment => traceStrokeMarkup(pathData(fragment), widthMm));
   const first = chamfered[0];
   const last = chamfered[chamfered.length - 1];
   if (first && isFreeTracePoint(first, clipCircles)) {
-    parts.push(layoutDiscMarkup(first.x, first.y, settings.traceWidthMm));
+    parts.push(layoutDiscMarkup(first.x, first.y, widthMm));
   }
   if (last && (!first || !samePoint(first, last))) {
     if (isFreeTracePoint(last, clipCircles)) {
-      parts.push(layoutDiscMarkup(last.x, last.y, settings.traceWidthMm));
+      parts.push(layoutDiscMarkup(last.x, last.y, widthMm));
     }
   }
   return parts.join('\n');
 }
 
 function renderPin(pin: PinElement, settings: SchematicSettings): string {
+  const geometry = getPinPadGeometry(pin, settings);
   return padRingMarkup(
     pin.x,
     pin.y,
-    settings.pinDiameterMm,
-    settings.pinDiameterMm * PIN_HOLE_RATIO,
+    geometry.outerDiameterMm,
+    geometry.holeDiameterMm,
   );
 }
 
@@ -155,7 +158,8 @@ function collectClipPads(schematic: Schematic): TraceConnectionPad[] {
       pads.push({
         x: element.x,
         y: element.y,
-        holeDiameterMm: schematic.settings.pinDiameterMm * PIN_HOLE_RATIO,
+        holeDiameterMm: getPinPadGeometry(element, schematic.settings)
+          .holeDiameterMm,
       });
     } else if (element.kind === 'component') {
       const definition = getComponent(element.componentId);

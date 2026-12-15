@@ -153,6 +153,29 @@ describe('editor store connections', () => {
     ]);
   });
 
+  it('сохраняет индивидуальную ширину линии при делении пином', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Ширина при делении');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addConnectedTrace({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 0 },
+        { x: 20, y: 0 },
+      ],
+      widthMm: 2.5,
+    });
+    editor.addConnectedPin({ kind: 'pin', id: 'pin', x: 10, y: 0 });
+    const elements = schematics.getById(created.id)?.elements ?? [];
+    expect(traceElements(elements).map(trace => trace.widthMm)).toEqual([
+      2.5, 2.5,
+    ]);
+  });
+
   it('удаляет точки, к которым привязалась новая линия', async () => {
     setActivePinia(createPinia());
     const schematics = useSchematicsStore();

@@ -49,6 +49,22 @@
       </div>
 
       <div
+        v-if="selected.kind === 'trace' || selected.kind === 'pin'"
+        class="element-inspector__width"
+      >
+        <NumberField
+          :model-value="widthValue"
+          :label="widthLabel"
+          :min="0.05"
+          :max="widthMax"
+          :step="0.05"
+          :hint="widthHint"
+          :live="false"
+          @update:model-value="onWidthChange"
+        />
+      </div>
+
+      <div
         v-if="selected.kind === 'text'"
         class="element-inspector__grid"
       >
@@ -139,6 +155,11 @@
 import { computed, useId } from 'vue';
 
 import { getComponent } from '@/entities/component/model/registry';
+import {
+  getDefaultPinOutlineWidthMm,
+  getPinPadGeometry,
+  getTraceWidthMm,
+} from '@/entities/schematic/model/element-dimensions';
 import { hasDiagonalTraceSegments } from '@/entities/schematic/model/trace-align';
 import type { SchematicElement } from '@/entities/schematic/model/types';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
@@ -164,6 +185,7 @@ const titleId = `editor-inspector-${useId()}`;
 const textId = `editor-inspector-text-${useId()}`;
 
 const selected = computed(() => editor.selectedElement);
+const settings = computed(() => editor.activeSchematic?.settings ?? null);
 const position = computed(() => {
   const element = selected.value;
   return element ? getElementAnchor(element) : { x: 0, y: 0 };
@@ -186,6 +208,37 @@ const canAlignTrace = computed(() => {
   const element = selected.value;
   return element?.kind === 'trace' && hasDiagonalTraceSegments(element.points);
 });
+const widthLabel = computed(() =>
+  selected.value?.kind === 'pin' ? 'Ширина окантовки, мм' : 'Ширина линии, мм',
+);
+const widthValue = computed(() => {
+  const element = selected.value;
+  const current = settings.value;
+  if (!element || !current) {
+    return 0;
+  }
+  if (element.kind === 'trace') {
+    return getTraceWidthMm(element, current);
+  }
+  if (element.kind === 'pin') {
+    return getPinPadGeometry(element, current).outlineWidthMm;
+  }
+  return 0;
+});
+const widthMax = computed(() => {
+  const current = settings.value;
+  if (!current) {
+    return 20;
+  }
+  return selected.value?.kind === 'pin'
+    ? Math.max(0.05, current.pinDiameterMm / 2)
+    : 20;
+});
+const widthHint = computed(() =>
+  selected.value?.kind === 'pin'
+    ? 'Толщина кольца; отверстие пересчитывается.'
+    : '',
+);
 
 function onAlignTrace(): void {
   if (!canAlignTrace.value) {
@@ -209,6 +262,31 @@ function moveTo(x: number, y: number): void {
   editor.replaceElement(
     moved.kind === 'trace' ? detachTraceAttachments(moved) : moved,
   );
+}
+
+function onWidthChange(value: number): void {
+  const element = selected.value;
+  const current = settings.value;
+  if (!element || !current) {
+    return;
+  }
+  if (element.kind === 'trace') {
+    const updated = { ...element };
+    if (Math.abs(value - current.traceWidthMm) <= 1e-9) {
+      delete updated.widthMm;
+    } else {
+      updated.widthMm = value;
+    }
+    editor.replaceElement(updated);
+  } else if (element.kind === 'pin') {
+    const updated = { ...element };
+    if (Math.abs(value - getDefaultPinOutlineWidthMm(current)) <= 1e-9) {
+      delete updated.outlineWidthMm;
+    } else {
+      updated.outlineWidthMm = value;
+    }
+    editor.replaceElement(updated);
+  }
 }
 
 function onTextChange(event: Event): void {
@@ -254,6 +332,10 @@ function onRotationChange(value: number): void {
 }
 
 .element-inspector__text {
+  margin-block-end: 0.5rem;
+}
+
+.element-inspector__width {
   margin-block-end: 0.5rem;
 }
 

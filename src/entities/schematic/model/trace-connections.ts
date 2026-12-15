@@ -442,6 +442,9 @@ export function connectTraceToTargets(
       id: index === 0 ? trace.id : createId(),
       points: piecePoints,
     };
+    if (simplified.widthMm !== undefined) {
+      piece.widthMm = simplified.widthMm;
+    }
     if (simplified.cornerChamfers) {
       piece.cornerChamfers = augmented
         .slice(startBoundary + 1, endBoundary)
