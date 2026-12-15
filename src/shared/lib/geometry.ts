@@ -9,10 +9,17 @@ export interface Point {
 
 export const EPSILON = 1e-6;
 
+/** Точность отображения и экспорта размеров в миллиметрах. */
+export const MM_PRECISION = 2;
+
 export function roundNumber(value: number, digits = 3): number {
   const factor = 10 ** digits;
   const rounded = Math.round(value * factor) / factor;
   return rounded === 0 ? 0 : rounded;
+}
+
+export function formatMillimeters(value: number): string {
+  return String(roundNumber(value, MM_PRECISION));
 }
 
 export function samePoint(

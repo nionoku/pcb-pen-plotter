@@ -16,8 +16,8 @@
         </span>
         <span aria-hidden="true">·</span>
         <span
-          >{{ schematic.settings.widthMm }} ×
-          {{ schematic.settings.heightMm }} мм</span
+          >{{ formatMillimeters(schematic.settings.widthMm) }} ×
+          {{ formatMillimeters(schematic.settings.heightMm) }} мм</span
         >
         <span aria-hidden="true">·</span>
         <span>Элементов: {{ schematic.elements.length }}</span>
@@ -74,6 +74,7 @@ import { computed } from 'vue';
 import SchematicPreview from '@/entities/schematic/ui/SchematicPreview/SchematicPreview.vue';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 import { formatDateTime } from '@/shared/lib/date';
+import { formatMillimeters } from '@/shared/lib/geometry';
 import { schematicEditorRoute } from '@/shared/lib/urls';
 
 import type { SchematicCardProps } from './props';

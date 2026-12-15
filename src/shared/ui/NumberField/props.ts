@@ -9,4 +9,6 @@ export interface NumberFieldProps {
   disabled?: boolean;
   /** true — обновлять модель на каждый ввод, false — по завершении редактирования. */
   live?: boolean;
+  /** Число знаков после запятой для отображения и записи значения. */
+  precision?: number;
 }

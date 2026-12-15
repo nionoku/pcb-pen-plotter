@@ -7,7 +7,7 @@
  */
 
 import fontsJson from './glyphs.json';
-import { roundNumber } from '@/shared/lib/geometry';
+import { MM_PRECISION, roundNumber } from '@/shared/lib/geometry';
 
 export type TextAnchor = 'start' | 'middle' | 'end';
 
@@ -123,8 +123,8 @@ export function createHersheyTextPath(
   const parts: string[] = [];
   for (const stroke of layout.strokes) {
     const commands = stroke.map((point, index) => {
-      const x = roundNumber((point.x + shiftX) * size);
-      const y = roundNumber(-point.y * size);
+      const x = roundNumber((point.x + shiftX) * size, MM_PRECISION);
+      const y = roundNumber(-point.y * size, MM_PRECISION);
       return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
     });
     if (commands.length > 0) {

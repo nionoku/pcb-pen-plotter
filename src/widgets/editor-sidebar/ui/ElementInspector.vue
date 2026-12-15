@@ -36,6 +36,7 @@
           :model-value="position.x"
           label="X, мм"
           :step="0.1"
+          :precision="MM_PRECISION"
           :live="false"
           @update:model-value="moveTo($event, position.y)"
         />
@@ -43,6 +44,7 @@
           :model-value="position.y"
           label="Y, мм"
           :step="0.1"
+          :precision="MM_PRECISION"
           :live="false"
           @update:model-value="moveTo(position.x, $event)"
         />
@@ -58,6 +60,7 @@
           :min="0.05"
           :max="widthMax"
           :step="0.05"
+          :precision="MM_PRECISION"
           :hint="widthHint"
           :live="false"
           @update:model-value="onWidthChange"
@@ -74,6 +77,7 @@
           :min="0.2"
           :max="50"
           :step="0.1"
+          :precision="MM_PRECISION"
           :live="false"
           @update:model-value="onSizeChange"
         />
@@ -168,6 +172,7 @@ import {
 import type { SchematicElement } from '@/entities/schematic/model/types';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 import { detachTraceAttachments } from '@/entities/schematic/model/trace-attachments';
+import { MM_PRECISION } from '@/shared/lib/geometry';
 import {
   getElementAnchor,
   translateElement,

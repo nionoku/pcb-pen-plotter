@@ -49,6 +49,8 @@
 
 import { computed, ref, useId, watch } from 'vue';
 
+import { roundNumber } from '@/shared/lib/geometry';
+
 import type { NumberFieldProps } from './props';
 
 const props = withDefaults(defineProps<NumberFieldProps>(), {
@@ -58,6 +60,7 @@ const props = withDefaults(defineProps<NumberFieldProps>(), {
   hint: '',
   disabled: false,
   live: true,
+  precision: undefined,
 });
 
 const emit = defineEmits<{
@@ -72,8 +75,14 @@ const errorId = computed(() => `${inputId.value}-error`);
 const raw = ref(formatValue(props.modelValue));
 const focused = ref(false);
 
+function roundValue(value: number): number {
+  return props.precision === undefined
+    ? value
+    : roundNumber(value, props.precision);
+}
+
 function formatValue(value: number): string {
-  return Number.isFinite(value) ? String(value) : '';
+  return Number.isFinite(value) ? String(roundValue(value)) : '';
 }
 
 const parsed = computed<number | null>(() => {
@@ -117,8 +126,9 @@ function emitIfValid(): void {
   if (value === null || rangeError.value !== null) {
     return;
   }
-  if (value !== props.modelValue) {
-    emit('update:modelValue', value);
+  const rounded = roundValue(value);
+  if (rounded !== props.modelValue) {
+    emit('update:modelValue', rounded);
   }
 }
 

@@ -297,8 +297,18 @@ describe('renderSchematicArtwork', () => {
     );
     expect(result.stats.passes).toBeGreaterThan(0);
     expect(result.code).toContain('G21');
-    expect(result.code).toContain('G0 Z2.000');
+    expect(result.code).toContain('G0 Z2.00');
     expect(result.warnings).toEqual([]);
+  });
+
+  it('округляет размеры SVG до сотых', () => {
+    const schematic = createSchematic();
+    schematic.elements = [{ kind: 'pin', id: 'pin', x: 1.2345, y: 2.3456 }];
+    const svg = renderSchematicSvg(schematic);
+    expect(svg).toContain('cx="1.23"');
+    expect(svg).toContain('cy="2.35"');
+    expect(svg).not.toContain('1.2345');
+    expect(svg).not.toContain('2.3456');
   });
 
   it('пустая схема не содержит фигур', () => {

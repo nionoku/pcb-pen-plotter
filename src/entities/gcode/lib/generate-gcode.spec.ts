@@ -21,10 +21,10 @@ describe('generateGcode', () => {
     expect(result.code).toContain('G21');
     expect(result.code).toContain('G90');
     expect(result.code).toContain('G17');
-    expect(result.code).toContain('G0 Z3.000');
-    expect(result.code).toContain('G0 X5.000 Y15.000');
-    expect(result.code).toContain('G1 Z1.000 F600');
-    expect(result.code).toContain('G1 X15.000 Y15.000');
+    expect(result.code).toContain('G0 Z3.00');
+    expect(result.code).toContain('G0 X5.00 Y15.00');
+    expect(result.code).toContain('G1 Z1.00 F600');
+    expect(result.code).toContain('G1 X15.00 Y15.00');
     expect(result.stats.passes).toBe(2);
     expect(result.stats.drawLengthMm).toBeGreaterThan(20);
     expect(result.warnings).toEqual([]);
@@ -38,8 +38,8 @@ describe('generateGcode', () => {
       ...createDefaultGcodeSettings(),
       invertY: false,
     });
-    expect(result.code).toContain('G1 X15.000 Y5.000');
-    expect(result.code).not.toContain('G1 X15.000 Y15.000');
+    expect(result.code).toContain('G1 X15.00 Y5.00');
+    expect(result.code).not.toContain('G1 X15.00 Y15.00');
   });
 
   it('рисует кольцо как замкнутый проход и возвращается в начало', () => {
@@ -63,7 +63,22 @@ describe('generateGcode', () => {
     const result = generateGcode(svgWith(''), createDefaultGcodeSettings());
     expect(result.stats.passes).toBe(0);
     expect(result.code).toContain('; Нет элементов для печати');
-    expect(result.code).toContain('G0 Z2.000');
+    expect(result.code).toContain('G0 Z2.00');
+  });
+
+  it('округляет координаты и заголовок до сотых', () => {
+    const svg = svgWith(
+      '<path d="M5 5 L15 5" fill="none" stroke="currentColor" stroke-width="1"/>',
+    );
+    const result = generateGcode(svg, {
+      ...createDefaultGcodeSettings(),
+      zOffsetMm: 1.234,
+    });
+    expect(result.code).toContain('z-offset=1.23 mm');
+    expect(result.code).toContain('G0 Z3.23');
+    expect(result.code).not.toContain('1.234');
+    expect(result.code).not.toContain('3.234');
+    expect(result.code).not.toContain('G0 Z3.234');
   });
 
   it('отклоняет некорректные настройки', () => {

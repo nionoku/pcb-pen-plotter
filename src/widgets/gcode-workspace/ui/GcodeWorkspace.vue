@@ -18,6 +18,7 @@
               :min="0.05"
               :max="20"
               :step="0.05"
+              :precision="MM_PRECISION"
               @update:model-value="updateGcode({ penWidthMm: $event })"
             />
           </fieldset>
@@ -27,6 +28,7 @@
               :model-value="schematic.gcode.zOffsetMm"
               label="Z-смещение, мм"
               :step="0.05"
+              :precision="MM_PRECISION"
               hint="Прибавляется ко всем Z-перемещениям."
               @update:model-value="updateGcode({ zOffsetMm: $event })"
             />
@@ -34,12 +36,14 @@
               :model-value="schematic.gcode.penDownZMm"
               label="Z рисования, мм"
               :step="0.05"
+              :precision="MM_PRECISION"
               @update:model-value="updateGcode({ penDownZMm: $event })"
             />
             <NumberField
               :model-value="schematic.gcode.penUpZMm"
               label="Z подъёма, мм"
               :step="0.05"
+              :precision="MM_PRECISION"
               @update:model-value="updateGcode({ penUpZMm: $event })"
             />
             <NumberField
@@ -189,6 +193,7 @@ import { useSchematicsStore } from '@/entities/schematic/model/store';
 import { downloadGcode } from '@/features/export-schematic/model/download-schematic';
 import PrinterPanel from '@/features/send-gcode/ui/PrinterPanel/PrinterPanel.vue';
 import { copyText } from '@/shared/lib/clipboard';
+import { MM_PRECISION } from '@/shared/lib/geometry';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 import NumberField from '@/shared/ui/NumberField/NumberField.vue';
 

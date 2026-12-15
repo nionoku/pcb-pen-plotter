@@ -58,10 +58,6 @@
     <template v-else>
       <header class="gcode-page__header">
         <h1>G-code</h1>
-        <p class="hint">
-          Схема «{{ schematic.name }}». Изменения настроек сразу пересчитывают
-          код и сохраняются в OPFS.
-        </p>
       </header>
       <GcodeWorkspace :schematic="schematic" />
     </template>

@@ -8,6 +8,7 @@
         :min="1"
         :max="1000"
         :step="1"
+        :precision="MM_PRECISION"
         @update:model-value="update({ widthMm: $event })"
       />
       <NumberField
@@ -16,6 +17,7 @@
         :min="1"
         :max="1000"
         :step="1"
+        :precision="MM_PRECISION"
         @update:model-value="update({ heightMm: $event })"
       />
       <NumberField
@@ -24,6 +26,7 @@
         :min="0.1"
         :max="50"
         :step="0.01"
+        :precision="MM_PRECISION"
         @update:model-value="update({ gridMm: $event })"
       />
       <label
@@ -48,6 +51,7 @@
         :min="0.05"
         :max="20"
         :step="0.05"
+        :precision="MM_PRECISION"
         hint="Значение по умолчанию; у выбранной линии можно задать своё."
         @update:model-value="update({ traceWidthMm: $event })"
       />
@@ -57,6 +61,7 @@
         :min="0.2"
         :max="20"
         :step="0.05"
+        :precision="MM_PRECISION"
         hint="Внешний диаметр площадки; по умолчанию отверстие — 50%. Окантовка настраивается у выбранного пина."
         @update:model-value="update({ pinDiameterMm: $event })"
       />
@@ -66,6 +71,7 @@
         :min="0.05"
         :max="5"
         :step="0.05"
+        :precision="MM_PRECISION"
         @update:model-value="update({ silkWidthMm: $event })"
       />
     </fieldset>
@@ -80,6 +86,7 @@
 import { useId } from 'vue';
 
 import type { SchematicSettings } from '@/entities/schematic/model/types';
+import { MM_PRECISION } from '@/shared/lib/geometry';
 import NumberField from '@/shared/ui/NumberField/NumberField.vue';
 
 interface SchematicSettingsFieldsProps {

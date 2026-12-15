@@ -2,7 +2,7 @@
  * @fileoverview Форматирование проходов в G-code.
  */
 
-import { distance, roundNumber } from '@/shared/lib/geometry';
+import { distance, MM_PRECISION, roundNumber } from '@/shared/lib/geometry';
 import type { Point } from '@/shared/lib/geometry';
 
 import { validateGcodeSettings } from '../model/defaults';
@@ -14,9 +14,9 @@ export class GcodeGenerationError extends Error {
 }
 
 function formatCoordinate(value: number): string {
-  const rounded = roundNumber(value, 3);
-  const fixed = rounded.toFixed(3);
-  return fixed === '-0.000' ? '0.000' : fixed;
+  const rounded = roundNumber(value, MM_PRECISION);
+  const fixed = rounded.toFixed(MM_PRECISION);
+  return fixed === '-0.00' ? '0.00' : fixed;
 }
 
 function formatFeed(value: number): string {
@@ -116,8 +116,8 @@ export function formatGcode(
     code,
     stats: {
       passes: emittedPasses,
-      drawLengthMm: roundNumber(drawLength, 3),
-      travelLengthMm: roundNumber(travelLength, 3),
+      drawLengthMm: roundNumber(drawLength, MM_PRECISION),
+      travelLengthMm: roundNumber(travelLength, MM_PRECISION),
       lines: lines.length,
       estimatedDrawSeconds: roundNumber(
         (drawLength / settings.drawFeedMmMin) * 60,

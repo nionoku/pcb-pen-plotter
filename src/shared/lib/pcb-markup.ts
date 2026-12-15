@@ -7,7 +7,7 @@
  * штрихи и заливки без вычисления CSS.
  */
 
-import { roundNumber } from '@/shared/lib/geometry';
+import { MM_PRECISION, roundNumber } from '@/shared/lib/geometry';
 import { createHersheyTextPath } from '@/shared/lib/hershey/text';
 import type { TextAnchor } from '@/shared/lib/hershey/text';
 
@@ -15,7 +15,7 @@ export const LAYOUT_LAYER_CLASS = 'pcb-layer-layout';
 export const SILK_LAYER_CLASS = 'pcb-layer-silk';
 
 export function formatSvgNumber(value: number): string {
-  return String(roundNumber(value, 3));
+  return String(roundNumber(value, MM_PRECISION));
 }
 
 function attributes(
