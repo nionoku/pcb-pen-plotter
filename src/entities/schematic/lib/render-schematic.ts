@@ -21,6 +21,7 @@ import type { Point } from '@/shared/lib/geometry';
 import { PIN_HOLE_RATIO } from '../model/types';
 import type {
   ComponentElement,
+  DotElement,
   JumperElement,
   PinElement,
   Schematic,
@@ -32,7 +33,7 @@ import {
   buildTraceClipCircles,
   chamferPolyline,
   clipPolylineByCircles,
-  createJumperArcPoints,
+  createJumperLinePoints,
   isFreeTracePoint,
 } from '../model/trace-geometry';
 import type { ClipCircle, TraceConnectionPad } from '../model/trace-geometry';
@@ -115,11 +116,15 @@ function renderText(element: TextElement, settings: SchematicSettings): string {
   return `<path class="${SILK_LAYER_CLASS}" fill="none" stroke="currentColor" stroke-width="${formatSvgNumber(settings.silkWidthMm)}" stroke-linecap="round" stroke-linejoin="round" transform="${transform}" d="${textPath.d}"/>`;
 }
 
+function renderDot(element: DotElement, settings: SchematicSettings): string {
+  return layoutDiscMarkup(element.x, element.y, settings.traceWidthMm);
+}
+
 function renderJumper(
   element: JumperElement,
   settings: SchematicSettings,
 ): string {
-  const points = createJumperArcPoints(element.from, element.to);
+  const points = createJumperLinePoints(element.from, element.to);
   if (points.length < 2) {
     return '';
   }
@@ -178,6 +183,9 @@ export function renderSchematicArtwork(schematic: Schematic): string {
   const pins = schematic.elements.filter(
     (element): element is PinElement => element.kind === 'pin',
   );
+  const dots = schematic.elements.filter(
+    (element): element is DotElement => element.kind === 'dot',
+  );
   const traces = schematic.elements.filter(
     (element): element is TraceElement => element.kind === 'trace',
   );
@@ -195,6 +203,7 @@ export function renderSchematicArtwork(schematic: Schematic): string {
   const layoutParts = [
     ...traces.map(trace => renderTrace(trace, settings, clipCircles)),
     ...pins.map(pin => renderPin(pin, settings)),
+    ...dots.map(dot => renderDot(dot, settings)),
   ].filter(Boolean);
   const silkParts = [
     ...texts.map(text => renderText(text, settings)),

@@ -17,6 +17,7 @@ import {
 } from '@/entities/schematic/model/trace-connections';
 import type {
   ComponentElement,
+  DotElement,
   PinElement,
   Schematic,
   SchematicElement,
@@ -24,12 +25,15 @@ import type {
   TraceElement,
 } from '@/entities/schematic/model/types';
 
+import { distance } from '@/shared/lib/geometry';
+
 import { snapToGrid } from './snapping';
 
 export type EditorTool =
-  'select' | 'trace' | 'pin' | 'text' | 'jumper' | 'component';
+  'select' | 'trace' | 'pin' | 'dot' | 'text' | 'jumper' | 'component';
 
 const HISTORY_LIMIT = 50;
+const DOT_CONNECTION_TOLERANCE_MM = 0.01;
 
 function cloneElements(
   elements: readonly SchematicElement[],
@@ -199,7 +203,22 @@ export const useEditorStore = defineStore('schematic-editor', () => {
       collectPinTargets(schematic.elements),
       schematic.settings.chamferMm,
     );
-    commitElements(elements => [...elements, ...pieces]);
+    const usedDotIds = new Set(
+      schematic.elements
+        .filter((element): element is DotElement => element.kind === 'dot')
+        .filter(element =>
+          trace.points.some(
+            point =>
+              distance(point, { x: element.x, y: element.y }) <=
+              DOT_CONNECTION_TOLERANCE_MM,
+          ),
+        )
+        .map(element => element.id),
+    );
+    commitElements(elements => [
+      ...elements.filter(element => !usedDotIds.has(element.id)),
+      ...pieces,
+    ]);
     selectedId.value = pieces[0]?.id ?? null;
   }
 

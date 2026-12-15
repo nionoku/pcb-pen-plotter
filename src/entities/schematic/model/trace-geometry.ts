@@ -430,39 +430,13 @@ export function distanceToTrace(
   return best;
 }
 
-/** Точки полукруглой перемычки над отрезком (по умолчанию — дугой вверх). */
-export function createJumperArcPoints(
-  from: Point,
-  to: Point,
-  segments = 32,
-): Point[] {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const length = Math.hypot(dx, dy);
-  if (length < EPSILON || segments < 2) {
+/** Точки прямой перемычки между двумя концами. */
+export function createJumperLinePoints(from: Point, to: Point): Point[] {
+  if (samePoint(from, to)) {
     return [];
   }
-  let perpendicular = { x: -dy / length, y: dx / length };
-  if (perpendicular.y > 0) {
-    perpendicular = { x: -perpendicular.x, y: -perpendicular.y };
-  } else if (perpendicular.y === 0 && perpendicular.x > 0) {
-    perpendicular = { x: -perpendicular.x, y: 0 };
-  }
-  const midpoint = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-  const radius = length / 2;
-  const points: Point[] = [];
-  for (let index = 0; index <= segments; index += 1) {
-    const angle = (index / segments) * Math.PI;
-    const along = -Math.cos(angle) * radius;
-    const across = Math.sin(angle) * radius;
-    points.push({
-      x: roundNumber(
-        midpoint.x + (dx / length) * along + perpendicular.x * across,
-      ),
-      y: roundNumber(
-        midpoint.y + (dy / length) * along + perpendicular.y * across,
-      ),
-    });
-  }
-  return points;
+  return [
+    { x: from.x, y: from.y },
+    { x: to.x, y: to.y },
+  ];
 }

@@ -96,6 +96,43 @@ describe('renderSchematicArtwork', () => {
     expect(jumper).toBeDefined();
   });
 
+  it('рисует точку в слое макета', () => {
+    const schematic = createSchematic('Точка');
+    schematic.elements = [{ kind: 'dot', id: 'dot-1', x: 10, y: 20 }];
+    const artwork = renderSchematicArtwork(schematic);
+    expect(artwork).toContain('cx="10"');
+    expect(artwork).toContain('cy="20"');
+    const parsed = parseSvgArtwork(renderSchematicSvg(schematic));
+    expect(parsed.warnings).toEqual([]);
+    expect(parsed.jobs).toHaveLength(1);
+    expect(parsed.jobs[0]?.kind).toBe('fill');
+  });
+
+  it('рисует прямую перемычку', () => {
+    const schematic = createSchematic('Перемычка');
+    schematic.settings.silkWidthMm = 0.3;
+    schematic.elements = [
+      {
+        kind: 'jumper',
+        id: 'jumper-1',
+        from: { x: 10, y: 36 },
+        to: { x: 20, y: 36 },
+      },
+    ];
+    const parsed = parseSvgArtwork(renderSchematicSvg(schematic));
+    expect(parsed.warnings).toEqual([]);
+    expect(parsed.jobs).toHaveLength(1);
+    const job = parsed.jobs[0];
+    expect(job?.kind).toBe('stroke');
+    if (job?.kind !== 'stroke') {
+      return;
+    }
+    expect(job.points).toEqual([
+      { x: 10, y: 36 },
+      { x: 20, y: 36 },
+    ]);
+  });
+
   it('доводит трассу до кольца вывода компонента, не заходя в отверстие', () => {
     const schematic = createSchematic('Компонент');
     schematic.settings.traceWidthMm = 1;

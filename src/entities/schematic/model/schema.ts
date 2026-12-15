@@ -10,6 +10,7 @@ import { createDefaultSchematicSettings } from './defaults';
 import { SCHEMATIC_SCHEMA_VERSION } from './types';
 import type {
   ComponentElement,
+  DotElement,
   JumperElement,
   PinElement,
   Schematic,
@@ -177,6 +178,12 @@ function readElements(
       if (point) {
         const pin: PinElement = { kind: 'pin', id, x: point.x, y: point.y };
         result.push(pin);
+      }
+    } else if (kind === 'dot') {
+      const point = readPoint(candidate);
+      if (point) {
+        const dot: DotElement = { kind: 'dot', id, x: point.x, y: point.y };
+        result.push(dot);
       }
     } else if (kind === 'text') {
       const text =

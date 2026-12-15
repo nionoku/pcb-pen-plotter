@@ -35,6 +35,17 @@ export interface PinElement {
   y: number;
 }
 
+/**
+ * Временная точка-цель. К ней притягиваются вершины линии; после создания
+ * линии с вершиной в точке она удаляется.
+ */
+export interface DotElement {
+  kind: 'dot';
+  id: string;
+  x: number;
+  y: number;
+}
+
 export interface TextElement {
   kind: 'text';
   id: string;
@@ -62,7 +73,12 @@ export interface ComponentElement {
 }
 
 export type SchematicElement =
-  TraceElement | PinElement | TextElement | JumperElement | ComponentElement;
+  | TraceElement
+  | PinElement
+  | DotElement
+  | TextElement
+  | JumperElement
+  | ComponentElement;
 
 export type SchematicElementKind = SchematicElement['kind'];
 

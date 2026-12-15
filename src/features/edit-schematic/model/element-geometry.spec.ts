@@ -49,6 +49,7 @@ function schematicWithElements(): Schematic {
       from: { x: 40, y: 10 },
       to: { x: 50, y: 10 },
     },
+    { kind: 'dot', id: 'dot', x: 25, y: 10 },
   ];
   return schematic;
 }
@@ -69,6 +70,23 @@ describe('element geometry', () => {
     const schematic = schematicWithElements();
     expect(hitTestElements(schematic, { x: 20, y: 11.5 }, 0.1)).toBeNull();
     expect(hitTestElements(schematic, { x: 20, y: 11.5 }, 1)).toBe('pin');
+  });
+
+  it('находит точку и строит её границы', () => {
+    const schematic = schematicWithElements();
+    expect(hitTestElements(schematic, { x: 25, y: 10 }, 0.5)).toBe('dot');
+    const dot = schematic.elements.find(element => element.kind === 'dot');
+    expect(dot).toBeDefined();
+    if (!dot) {
+      return;
+    }
+    expect(getElementBounds(dot, schematic)).toEqual({
+      minX: 24.5,
+      minY: 9.5,
+      maxX: 25.5,
+      maxY: 10.5,
+    });
+    expect(getElementAnchor(dot)).toEqual({ x: 25, y: 10 });
   });
 
   it('строит границы пина и якорь элемента', () => {
@@ -125,6 +143,7 @@ describe('element geometry', () => {
       { x: 20, y: 10 },
       { x: 10.88, y: 21.12 },
       { x: 10.88, y: 31.28 },
+      { x: 25, y: 10 },
     ]);
   });
 

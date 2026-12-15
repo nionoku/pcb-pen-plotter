@@ -60,12 +60,21 @@
 
     <template v-else>
       <header class="editor-page__header">
-        <div>
+        <div class="editor-page__heading">
+          <button
+            type="button"
+            class="icon-button editor-page__properties-button"
+            aria-label="Название и настройки схемы"
+            title="Название и настройки"
+            aria-haspopup="dialog"
+            @click="propertiesOpen = true"
+          >
+            <AppIcon
+              name="edit"
+              :size="18"
+            />
+          </button>
           <h1>{{ schematic.name }}</h1>
-          <p class="hint">
-            Изменения сохраняются в OPFS автоматически. SVG и G-code строятся из
-            одной геометрии.
-          </p>
         </div>
         <div class="page-actions">
           <div
@@ -102,18 +111,6 @@
           </div>
           <button
             type="button"
-            class="icon-button"
-            aria-label="Переименовать схему"
-            title="Переименовать"
-            @click="renameOpen = true"
-          >
-            <AppIcon
-              name="edit"
-              :size="18"
-            />
-          </button>
-          <button
-            type="button"
             class="button-link"
             @click="downloadSvg"
           >
@@ -137,12 +134,13 @@
       </header>
 
       <div class="editor-layout">
-        <SchematicCanvas />
         <EditorSidebar />
+        <SchematicCanvas />
+        <ElementInspectorSidebar />
       </div>
 
-      <RenameSchematicDialog
-        v-model:open="renameOpen"
+      <SchematicPropertiesDialog
+        v-model:open="propertiesOpen"
         :schematic-id="schematic.id"
         :initial-name="schematic.name"
       />
@@ -161,11 +159,12 @@ import { useRoute } from 'vue-router';
 import { useSchematicsStore } from '@/entities/schematic/model/store';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 import { downloadSchematicSvg } from '@/features/export-schematic/model/download-schematic';
-import RenameSchematicDialog from '@/features/manage-schematics/ui/RenameSchematicDialog/RenameSchematicDialog.vue';
 import { isEditableTarget, isModalDialogOpen } from '@/shared/lib/keyboard';
 import { schematicGcodeRoute, schematicsListRoute } from '@/shared/lib/urls';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 import EditorSidebar from '@/widgets/editor-sidebar/ui/EditorSidebar.vue';
+import ElementInspectorSidebar from '@/widgets/editor-sidebar/ui/ElementInspectorSidebar.vue';
+import SchematicPropertiesDialog from '@/widgets/editor-sidebar/ui/SchematicPropertiesDialog.vue';
 import SchematicCanvas from '@/widgets/schematic-canvas/ui/SchematicCanvas.vue';
 
 const route = useRoute();
@@ -173,7 +172,7 @@ const schematicsStore = useSchematicsStore();
 const editor = useEditorStore();
 
 const listRoute = schematicsListRoute();
-const renameOpen = ref(false);
+const propertiesOpen = ref(false);
 
 const status = computed(() => schematicsStore.status);
 const isLoading = computed(
@@ -207,7 +206,7 @@ watch(
     if (newId) {
       editor.activate(newId);
     }
-    renameOpen.value = false;
+    propertiesOpen.value = false;
   },
   { immediate: true },
 );
@@ -261,6 +260,10 @@ function handleKeyDown(event: KeyboardEvent): void {
     }
     case 'p': {
       editor.setTool('pin');
+      break;
+    }
+    case 'd': {
+      editor.setTool('dot');
       break;
     }
     case 't': {
@@ -338,12 +341,30 @@ onBeforeUnmount(() => {
   margin-block-end: 1rem;
 }
 
-.editor-page__header h1 {
+.editor-page__heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.editor-page__properties-button {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: center;
+}
+
+.editor-page__heading h1 {
+  grid-row: 1;
+  grid-column: 2;
   font-size: clamp(1.5rem, 3vw, 2rem);
   letter-spacing: -0.02em;
 }
 
-.editor-page__header .hint {
+.editor-page__heading .hint {
+  grid-row: 2;
+  grid-column: 2;
   margin-block-start: 0.35rem;
 }
 
@@ -357,12 +378,12 @@ onBeforeUnmount(() => {
 
 .editor-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 22rem;
+  grid-template-columns: 1fr 3fr 1fr;
   align-items: start;
   gap: 1rem;
 }
 
-@media (width <= 64rem) {
+@media (width <=64rem) {
   .editor-layout {
     grid-template-columns: minmax(0, 1fr);
   }

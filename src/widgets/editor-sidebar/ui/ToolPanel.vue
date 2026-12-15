@@ -5,27 +5,39 @@
   >
     <h2 :id="titleId">Инструменты</h2>
     <div
-      class="tool-panel"
-      role="group"
-      aria-label="Инструменты рисования"
+      v-for="section in sections"
+      :key="section.id"
+      class="tool-panel__section"
+      :role="section.showHeading ? 'group' : undefined"
+      :aria-labelledby="
+        section.showHeading ? `${groupId}-${section.id}` : undefined
+      "
     >
-      <button
-        v-for="entry in tools"
-        :key="entry.id"
-        type="button"
-        class="tool-panel__button"
-        :class="{ 'tool-panel__button--active': editor.tool === entry.id }"
-        :aria-pressed="editor.tool === entry.id"
-        :title="`${entry.label} (${entry.shortcut})`"
-        @click="editor.setTool(entry.id)"
+      <h3
+        v-if="section.showHeading"
+        :id="`${groupId}-${section.id}`"
       >
-        <AppIcon
-          :name="entry.icon"
-          :size="18"
-        />
-        <span class="tool-panel__label">{{ entry.label }}</span>
-        <kbd class="tool-panel__shortcut">{{ entry.shortcut }}</kbd>
-      </button>
+        {{ section.label }}
+      </h3>
+      <div class="tool-panel">
+        <button
+          v-for="entry in section.tools"
+          :key="entry.id"
+          type="button"
+          class="tool-panel__button"
+          :aria-pressed="editor.tool === entry.id"
+          :aria-keyshortcuts="entry.shortcut"
+          :title="`${entry.label} (${entry.shortcut})`"
+          @click="editor.setTool(entry.id)"
+        >
+          <AppIcon
+            :name="entry.icon"
+            :size="18"
+          />
+          <span class="tool-panel__label">{{ entry.label }}</span>
+          <kbd class="tool-panel__shortcut">{{ entry.shortcut }}</kbd>
+        </button>
+      </div>
     </div>
   </section>
 </template>
@@ -49,23 +61,60 @@ interface ToolEntry {
   shortcut: string;
 }
 
-const editor = useEditorStore();
-const titleId = `editor-tools-${useId()}`;
+interface ToolSection {
+  id: string;
+  label: string;
+  showHeading: boolean;
+  tools: ToolEntry[];
+}
 
-const tools: ToolEntry[] = [
-  { id: 'select', label: 'Выбор', icon: 'select', shortcut: 'V' },
-  { id: 'trace', label: 'Линия', icon: 'trace', shortcut: 'L' },
-  { id: 'pin', label: 'Пин', icon: 'pin', shortcut: 'P' },
-  { id: 'text', label: 'Надпись', icon: 'text', shortcut: 'T' },
-  { id: 'jumper', label: 'Перемычка', icon: 'jumper', shortcut: 'J' },
+const editor = useEditorStore();
+const sectionId = useId();
+const titleId = `editor-tools-${sectionId}`;
+const groupId = `editor-tool-group-${sectionId}`;
+
+const sections: ToolSection[] = [
+  {
+    id: 'selection',
+    label: 'Выбор',
+    showHeading: false,
+    tools: [{ id: 'select', label: 'Выбор', icon: 'select', shortcut: 'V' }],
+  },
+  {
+    id: 'layout',
+    label: 'Макет',
+    showHeading: true,
+    tools: [
+      { id: 'trace', label: 'Линия', icon: 'trace', shortcut: 'L' },
+      { id: 'pin', label: 'Пин', icon: 'pin', shortcut: 'P' },
+      { id: 'dot', label: 'Точка', icon: 'dot', shortcut: 'D' },
+    ],
+  },
+  {
+    id: 'silk',
+    label: 'Шелкография',
+    showHeading: true,
+    tools: [
+      { id: 'text', label: 'Надпись', icon: 'text', shortcut: 'T' },
+      { id: 'jumper', label: 'Перемычка', icon: 'jumper', shortcut: 'J' },
+    ],
+  },
 ];
 </script>
 
 <style scoped>
 .tool-panel {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
+}
+
+.tool-panel__section + .tool-panel__section {
+  margin-block-start: 0.75rem;
+}
+
+.tool-panel__section > h3 {
+  margin-block-end: 0.4rem;
 }
 
 .tool-panel__button {
@@ -82,15 +131,17 @@ const tools: ToolEntry[] = [
   text-align: start;
 }
 
-.tool-panel__button:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.tool-panel__button--active {
+.tool-panel__button[aria-pressed='true'] {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
   color: var(--color-accent);
+}
+
+@media (hover: hover) {
+  .tool-panel__button:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
 }
 
 .tool-panel__label {

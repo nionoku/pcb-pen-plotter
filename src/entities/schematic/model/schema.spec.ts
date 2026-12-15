@@ -30,6 +30,18 @@ describe('parseSchematic', () => {
     });
   });
 
+  it('сохраняет точку-цель', () => {
+    const raw = createSchematic('Точка');
+    raw.elements = [{ kind: 'dot', id: 'dot', x: 1.5, y: 2.5 }];
+    const parsed = parseSchematic(raw);
+    expect(parsed?.elements[0]).toEqual({
+      kind: 'dot',
+      id: 'dot',
+      x: 1.5,
+      y: 2.5,
+    });
+  });
+
   it('сохраняет привязки концов трассы', () => {
     const raw = createSchematic('Привязки');
     raw.elements = [

@@ -17,6 +17,7 @@ export type IconName =
   | 'trace'
   | 'align'
   | 'pin'
+  | 'dot'
   | 'text'
   | 'jumper'
   | 'component'
@@ -55,8 +56,9 @@ export const ICON_PATHS: Record<IconName, string[]> = {
     'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z',
     'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   ],
+  dot: ['M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z', 'M12 12h.01'],
   text: ['M4 7V4h16v3', 'M12 4v16', 'M9 20h6'],
-  jumper: ['M3 17c0-9 18-9 18 0', 'M3 17v2', 'M21 17v2'],
+  jumper: ['M3 17h18', 'M3 17v2', 'M21 17v2'],
   component: [
     'M7 7h10v10H7z',
     'M4 10h3',

@@ -7,6 +7,7 @@ import { projectComponentPins } from '@/entities/component/lib/pin-projection';
 import { getComponent } from '@/entities/component/model/registry';
 import type {
   ComponentElement,
+  DotElement,
   JumperElement,
   PinElement,
   Schematic,
@@ -15,7 +16,7 @@ import type {
   TraceElement,
 } from '@/entities/schematic/model/types';
 import { distanceToTrace } from '@/entities/schematic/model/trace-geometry';
-import { createJumperArcPoints } from '@/entities/schematic/model/trace-geometry';
+import { createJumperLinePoints } from '@/entities/schematic/model/trace-geometry';
 import { chamferPolyline } from '@/entities/schematic/model/trace-geometry';
 import { layoutHersheyText } from '@/shared/lib/hershey/text';
 import { boundsOfPoints } from '@/shared/lib/geometry';
@@ -92,7 +93,7 @@ export function translateElement(
       })),
     };
   }
-  if (element.kind === 'pin') {
+  if (element.kind === 'pin' || element.kind === 'dot') {
     return { ...element, x: element.x + dx, y: element.y + dy };
   }
   if (element.kind === 'text') {
@@ -202,7 +203,7 @@ function jumperBounds(
   element: JumperElement,
   schematic: Schematic,
 ): ElementBounds | null {
-  const points = createJumperArcPoints(element.from, element.to);
+  const points = createJumperLinePoints(element.from, element.to);
   if (points.length === 0) {
     return null;
   }
@@ -229,6 +230,16 @@ function pinBounds(element: PinElement, schematic: Schematic): ElementBounds {
   };
 }
 
+function dotBounds(element: DotElement, schematic: Schematic): ElementBounds {
+  const radius = schematic.settings.traceWidthMm / 2;
+  return {
+    minX: element.x - radius,
+    minY: element.y - radius,
+    maxX: element.x + radius,
+    maxY: element.y + radius,
+  };
+}
+
 export function getElementBounds(
   element: SchematicElement,
   schematic: Schematic,
@@ -238,6 +249,9 @@ export function getElementBounds(
   }
   if (element.kind === 'pin') {
     return pinBounds(element, schematic);
+  }
+  if (element.kind === 'dot') {
+    return dotBounds(element, schematic);
   }
   if (element.kind === 'text') {
     return textBounds(element);
@@ -325,7 +339,7 @@ export function hitTestElements(
       continue;
     }
     if (element.kind === 'jumper') {
-      const points = createJumperArcPoints(element.from, element.to);
+      const points = createJumperLinePoints(element.from, element.to);
       if (
         distanceToTrace(points, point) <=
         schematic.settings.silkWidthMm / 2 + tolerance
@@ -353,6 +367,18 @@ export function hitTestElements(
     }
     const radius = schematic.settings.pinDiameterMm / 2 + tolerance;
     if (Math.hypot(point.x - element.x, point.y - element.y) <= radius) {
+      return element.id;
+    }
+  }
+  for (let index = elements.length - 1; index >= 0; index -= 1) {
+    const element = elements[index];
+    if (!element || element.kind !== 'dot') {
+      continue;
+    }
+    if (
+      Math.hypot(point.x - element.x, point.y - element.y) <=
+      schematic.settings.traceWidthMm / 2 + tolerance
+    ) {
       return element.id;
     }
   }
@@ -400,8 +426,8 @@ export function collectSnapTargets(schematic: Schematic): Point[] {
 
 /**
  * Цели привязки для трассы: кроме концов трасс и перемычек это центры
- * схематических пинов и выводов компонентов, чтобы линия точно приходила
- * в площадку.
+ * схематических пинов, выводов компонентов и временных точек, чтобы линия
+ * точно приходила в цель.
  */
 export function collectLineSnapTargets(schematic: Schematic): Point[] {
   const targets = collectSnapTargets(schematic);
@@ -416,6 +442,8 @@ export function collectLineSnapTargets(schematic: Schematic): Point[] {
       for (const { world } of projectComponentPins(definition, element)) {
         targets.push(world);
       }
+    } else if (element.kind === 'dot') {
+      targets.push({ x: element.x, y: element.y });
     }
   }
   return targets;

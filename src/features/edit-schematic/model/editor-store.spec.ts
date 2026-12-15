@@ -153,6 +153,36 @@ describe('editor store connections', () => {
     ]);
   });
 
+  it('удаляет точки, к которым привязалась новая линия', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Точки');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addElement({ kind: 'dot', id: 'dot-start', x: 0, y: 0 });
+    editor.addElement({ kind: 'dot', id: 'dot-end', x: 10, y: 0 });
+    editor.addElement({ kind: 'dot', id: 'dot-other', x: 5, y: 5 });
+    editor.addConnectedTrace({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+      ],
+    });
+    let elements = schematics.getById(created.id)?.elements ?? [];
+    expect(elements.filter(element => element.kind === 'dot')).toEqual([
+      { kind: 'dot', id: 'dot-other', x: 5, y: 5 },
+    ]);
+    expect(traceElements(elements)).toHaveLength(1);
+
+    editor.undo();
+    elements = schematics.getById(created.id)?.elements ?? [];
+    expect(elements.filter(element => element.kind === 'dot')).toHaveLength(3);
+    expect(traceElements(elements)).toHaveLength(0);
+  });
+
   it('выравнивает выбранную диагональную линию и отменяет выравнивание', async () => {
     setActivePinia(createPinia());
     const schematics = useSchematicsStore();

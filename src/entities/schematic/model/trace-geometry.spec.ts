@@ -5,7 +5,7 @@ import {
   chamferFromPointer,
   chamferPolyline,
   clipPolylineByCircles,
-  createJumperArcPoints,
+  createJumperLinePoints,
   getTraceCornerHandles,
   isFreeTracePoint,
 } from './trace-geometry';
@@ -204,17 +204,15 @@ describe('clipPolylineByCircles', () => {
   });
 });
 
-describe('createJumperArcPoints', () => {
-  it('строит дугу вверх над горизонтальным отрезком', () => {
-    const points = createJumperArcPoints({ x: 0, y: 0 }, { x: 10, y: 0 });
-    expect(points[0]).toEqual({ x: 0, y: 0 });
-    expect(points[points.length - 1]).toEqual({ x: 10, y: 0 });
-    const apex = points[Math.floor(points.length / 2)];
-    expect(apex?.x).toBeCloseTo(5);
-    expect(apex?.y).toBeLessThan(0);
+describe('createJumperLinePoints', () => {
+  it('строит прямую между концами', () => {
+    expect(createJumperLinePoints({ x: 0, y: 0 }, { x: 10, y: 0 })).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ]);
   });
 
-  it('не строит дугу для совпадающих точек', () => {
-    expect(createJumperArcPoints({ x: 1, y: 1 }, { x: 1, y: 1 })).toEqual([]);
+  it('не строит прямую для совпадающих точек', () => {
+    expect(createJumperLinePoints({ x: 1, y: 1 }, { x: 1, y: 1 })).toEqual([]);
   });
 });

@@ -1,103 +1,97 @@
 <template>
-  <section
-    class="editor-panel"
-    :aria-labelledby="titleId"
+  <form
+    class="settings-form"
+    @submit.prevent
   >
-    <h2 :id="titleId">Настройки</h2>
-    <form
-      class="settings-form"
-      @submit.prevent
-    >
-      <fieldset class="settings-fieldset">
-        <legend>Плата</legend>
-        <NumberField
-          :model-value="settings.widthMm"
-          label="Ширина платы, мм"
-          :min="1"
-          :max="1000"
-          :step="1"
-          @update:model-value="editor.updateSettings({ widthMm: $event })"
+    <fieldset class="settings-fieldset">
+      <legend>Плата</legend>
+      <NumberField
+        :model-value="settings.widthMm"
+        label="Ширина платы, мм"
+        :min="1"
+        :max="1000"
+        :step="1"
+        @update:model-value="editor.updateSettings({ widthMm: $event })"
+      />
+      <NumberField
+        :model-value="settings.heightMm"
+        label="Высота платы, мм"
+        :min="1"
+        :max="1000"
+        :step="1"
+        @update:model-value="editor.updateSettings({ heightMm: $event })"
+      />
+      <NumberField
+        :model-value="settings.gridMm"
+        label="Шаг сетки, мм"
+        :min="0.1"
+        :max="50"
+        :step="0.01"
+        @update:model-value="editor.updateSettings({ gridMm: $event })"
+      />
+      <label
+        class="checkbox"
+        :for="snapId"
+      >
+        <input
+          :id="snapId"
+          type="checkbox"
+          :checked="settings.snapToGrid"
+          @change="onSnapChange"
         />
-        <NumberField
-          :model-value="settings.heightMm"
-          label="Высота платы, мм"
-          :min="1"
-          :max="1000"
-          :step="1"
-          @update:model-value="editor.updateSettings({ heightMm: $event })"
-        />
-        <NumberField
-          :model-value="settings.gridMm"
-          label="Шаг сетки, мм"
-          :min="0.1"
-          :max="50"
-          :step="0.01"
-          @update:model-value="editor.updateSettings({ gridMm: $event })"
-        />
-        <label
-          class="checkbox"
-          :for="snapId"
-        >
-          <input
-            :id="snapId"
-            type="checkbox"
-            :checked="settings.snapToGrid"
-            @change="onSnapChange"
-          />
-          <span>Привязка к сетке</span>
-        </label>
-      </fieldset>
+        <span>Привязка к сетке</span>
+      </label>
+    </fieldset>
 
-      <fieldset class="settings-fieldset">
-        <legend>Элементы</legend>
-        <NumberField
-          :model-value="settings.traceWidthMm"
-          label="Ширина линий, мм"
-          :min="0.05"
-          :max="20"
-          :step="0.05"
-          @update:model-value="editor.updateSettings({ traceWidthMm: $event })"
-        />
-        <NumberField
-          :model-value="settings.pinDiameterMm"
-          label="Ширина пинов, мм"
-          :min="0.2"
-          :max="20"
-          :step="0.05"
-          hint="Внешний диаметр площадки; отверстие — 50%."
-          @update:model-value="editor.updateSettings({ pinDiameterMm: $event })"
-        />
-        <NumberField
-          :model-value="settings.silkWidthMm"
-          label="Ширина шелкографии, мм"
-          :min="0.05"
-          :max="5"
-          :step="0.05"
-          @update:model-value="editor.updateSettings({ silkWidthMm: $event })"
-        />
-        <NumberField
-          :model-value="settings.chamferMm"
-          label="Фаска углов, мм"
-          :min="0"
-          :max="100"
-          :step="0.1"
-          hint="0 — без фаски. Срезает внутренние углы трасс; у прямых углов срез идёт под 45°. Индивидуальная фаска угла задаётся перетаскиванием его маркера у выбранной линии."
-          @update:model-value="editor.updateSettings({ chamferMm: $event })"
-        />
-        <NumberField
-          :model-value="settings.textSizeMm"
-          label="Размер новых надписей, мм"
-          :min="0.2"
-          :max="50"
-          :step="0.1"
-          @update:model-value="editor.updateSettings({ textSizeMm: $event })"
-        />
-      </fieldset>
-    </form>
+    <fieldset class="settings-fieldset">
+      <legend>Элементы</legend>
+      <NumberField
+        :model-value="settings.traceWidthMm"
+        label="Ширина линий, мм"
+        :min="0.05"
+        :max="20"
+        :step="0.05"
+        @update:model-value="editor.updateSettings({ traceWidthMm: $event })"
+      />
+      <NumberField
+        :model-value="settings.pinDiameterMm"
+        label="Ширина пинов, мм"
+        :min="0.2"
+        :max="20"
+        :step="0.05"
+        hint="Внешний диаметр площадки; отверстие — 50%."
+        @update:model-value="editor.updateSettings({ pinDiameterMm: $event })"
+      />
+      <NumberField
+        :model-value="settings.silkWidthMm"
+        label="Ширина шелкографии, мм"
+        :min="0.05"
+        :max="5"
+        :step="0.05"
+        @update:model-value="editor.updateSettings({ silkWidthMm: $event })"
+      />
+      <NumberField
+        :model-value="settings.chamferMm"
+        label="Фаска углов, мм"
+        :min="0"
+        :max="100"
+        :step="0.1"
+        hint="0 — без фаски. Срезает внутренние углы трасс; у прямых углов срез идёт под 45°. Индивидуальная фаска угла задаётся перетаскиванием его маркера у выбранной линии."
+        @update:model-value="editor.updateSettings({ chamferMm: $event })"
+      />
+      <NumberField
+        :model-value="settings.textSizeMm"
+        label="Размер новых надписей, мм"
+        :min="0.2"
+        :max="50"
+        :step="0.1"
+        @update:model-value="editor.updateSettings({ textSizeMm: $event })"
+      />
+    </fieldset>
     <p class="hint settings-form__hint">
       Изменения применяются сразу и сохраняются в OPFS.
     </p>
-  </section>
+  </form>
 </template>
 
 <script setup lang="ts">
@@ -112,7 +106,6 @@ import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 import NumberField from '@/shared/ui/NumberField/NumberField.vue';
 
 const editor = useEditorStore();
-const titleId = `editor-settings-${useId()}`;
 const snapId = `editor-snap-${useId()}`;
 
 const settings = computed(
@@ -155,6 +148,6 @@ function onSnapChange(event: Event): void {
 }
 
 .settings-form__hint {
-  margin-block-start: 0.75rem;
+  margin-block-start: 0;
 }
 </style>

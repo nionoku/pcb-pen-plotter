@@ -1,22 +1,18 @@
 <template>
   <aside
     class="editor-sidebar"
-    aria-label="Панель редактора"
+    aria-label="Инструменты и компоненты"
   >
     <ToolPanel />
     <ComponentPalette />
-    <SchematicSettingsForm />
-    <ElementInspector />
   </aside>
 </template>
 
 <script setup lang="ts">
 /**
- * @fileoverview Боковая панель редактора схемы.
+ * @fileoverview Левая панель редактора: инструменты и библиотека компонентов.
  */
 
 import ComponentPalette from './ComponentPalette.vue';
-import ElementInspector from './ElementInspector.vue';
-import SchematicSettingsForm from './SchematicSettingsForm.vue';
 import ToolPanel from './ToolPanel.vue';
 </script>

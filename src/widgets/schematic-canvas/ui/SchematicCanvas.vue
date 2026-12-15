@@ -17,13 +17,14 @@
       :id="instructionsId"
       class="visually-hidden"
     >
-      Холст макета платы. V — выбор, L — линия, P — пин, T — надпись, J —
-      перемычка. Колесо мыши — масштаб, средняя кнопка или пробел с
+      Холст макета платы. V — выбор, L — линия, P — пин, D — точка, T — надпись,
+      J — перемычка. Колесо мыши — масштаб, средняя кнопка или пробел с
       перетаскиванием — панорама. Escape отменяет текущее действие, Ctrl+Z
       отменяет изменение. У выбранной линии маркеры внутренних углов задают
       фаску перетаскиванием. Пин на пути линии делит её и остаётся привязанным;
       линия следует за пином при его перемещении. Сегменты линии можно вести под
-      любым углом; выбранную линию можно выровнять в инспекторе.
+      любым углом; выбранную линию можно выровнять в инспекторе. Точка —
+      временная цель: линия притягивается к ней, после чего точка удаляется.
     </p>
 
     <div
@@ -204,6 +205,14 @@
               opacity="0.6"
             />
           </template>
+          <circle
+            v-if="dotPreviewVisible && snapCursor"
+            :cx="snapCursor.x"
+            :cy="snapCursor.y"
+            :r="traceWidth / 2"
+            fill="var(--pcb-layout)"
+            opacity="0.6"
+          />
           <g
             v-if="componentGhost && snapCursor"
             class="canvas__ghost"
@@ -290,10 +299,6 @@
       </p>
     </div>
 
-    <p class="canvas__hint">
-      {{ hint }}
-    </p>
-
     <AppDialog
       v-model:open="textDialogOpen"
       title="Добавить надпись"
@@ -373,12 +378,13 @@ import { detachTraceAttachments } from '@/entities/schematic/model/trace-attachm
 import { findNearestVisibleTracePoint } from '@/entities/schematic/model/trace-connections';
 import {
   chamferFromPointer,
-  createJumperArcPoints,
+  createJumperLinePoints,
   getTraceCornerHandles,
 } from '@/entities/schematic/model/trace-geometry';
 import type { TraceCornerHandle } from '@/entities/schematic/model/trace-geometry';
 import type {
   ComponentElement,
+  DotElement,
   JumperElement,
   PinElement,
   SchematicElement,
@@ -601,7 +607,7 @@ const jumperPreviewPath = computed(() => {
   if (editor.tool !== 'jumper' || !start || !cursor) {
     return '';
   }
-  const points = createJumperArcPoints(start, cursor);
+  const points = createJumperLinePoints(start, cursor);
   return points.length >= 2 ? pointsToPath(points) : '';
 });
 
@@ -627,6 +633,9 @@ const ghostTransform = computed(() => {
 
 const pinPreviewVisible = computed(
   () => editor.tool === 'pin' && snapCursor.value !== null,
+);
+const dotPreviewVisible = computed(
+  () => editor.tool === 'dot' && snapCursor.value !== null,
 );
 const showSnapMarker = computed(
   () => snapCursor.value !== null && editor.tool !== 'select',
@@ -664,32 +673,6 @@ const readout = computed(() => {
     return '—';
   }
   return `X ${NUMBER_FORMATTER.format(point.x)} · Y ${NUMBER_FORMATTER.format(point.y)} мм`;
-});
-
-const hint = computed(() => {
-  if (editor.tool === 'select') {
-    return 'Выбор: щелчок — выделить, перетаскивание — переместить. У выбранной линии маркеры внутренних углов задают фаску; кнопка «Выровнять» в инспекторе раскладывает диагональные участки по горизонтали и вертикали. Привязанные концы следуют за пинами; сдвиг самой линии снимает привязку. Колесо — масштаб, средняя кнопка или пробел — панорама.';
-  }
-  if (editor.tool === 'trace') {
-    return activeTrace.value
-      ? 'Линия: щелчок — следующая точка, двойной щелчок или Enter — завершить, Esc — отмена. Угол любой; концы притягиваются к пинам и выводам компонентов, пины и выводы на пути делят линию.'
-      : 'Линия: щелчок — начать трассу. Сегменты можно вести под любым углом; точки притягиваются к сетке, пинам и выводам компонентов, а пины и выводы на пути делят линию. После рисования линию можно выровнять в инспекторе.';
-  }
-  if (editor.tool === 'pin') {
-    return 'Пин: щелчок — поставить контакт. Рядом с трассой пин притягивается к её осевой, делит линию и остаётся привязанным; трасса заканчивается у отверстия плоским торцом.';
-  }
-  if (editor.tool === 'text') {
-    return 'Надпись: щелчок — указать место и ввести текст.';
-  }
-  if (editor.tool === 'jumper') {
-    return jumperStart.value
-      ? 'Перемычка: щелчок — завершить дугу.'
-      : 'Перемычка: щелчок — начало дуги.';
-  }
-  const component = componentGhost.value;
-  return component
-    ? `Компонент: щелчок — разместить «${component.name}» (первый вывод в указанную точку), Esc — отмена.`
-    : 'Компонент: выберите элемент в библиотеке.';
 });
 
 const canvasClasses = computed(() => ({
@@ -822,11 +805,11 @@ function placementPoint(raw: Point): Point {
     );
     const linePoint = current
       ? findNearestVisibleTracePoint(
-          current.elements,
-          current.settings.chamferMm,
-          raw,
-          options.thresholdMm,
-        )
+        current.elements,
+        current.settings.chamferMm,
+        raw,
+        options.thresholdMm,
+      )
       : null;
     if (pointTarget) {
       return pointTarget;
@@ -837,6 +820,7 @@ function placementPoint(raw: Point): Point {
     return options.snapToGrid ? snapToGrid(raw, options.gridMm) : raw;
   }
   if (
+    editor.tool === 'dot' ||
     editor.tool === 'text' ||
     editor.tool === 'jumper' ||
     editor.tool === 'component'
@@ -1053,6 +1037,16 @@ function placePin(point: Point): void {
   editor.addConnectedPin(pin);
 }
 
+function placeDot(point: Point): void {
+  const dot: DotElement = {
+    kind: 'dot',
+    id: createId(),
+    x: point.x,
+    y: point.y,
+  };
+  editor.addElement(dot);
+}
+
 function placeJumper(point: Point): void {
   const start = jumperStart.value;
   if (!start) {
@@ -1184,6 +1178,12 @@ function handlePointerDown(event: PointerEvent): void {
     case 'pin': {
       const point = placementPoint(board);
       placePin(point);
+      snapCursor.value = point;
+      break;
+    }
+    case 'dot': {
+      const point = placementPoint(board);
+      placeDot(point);
       snapCursor.value = point;
       break;
     }

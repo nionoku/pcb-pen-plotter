@@ -83,13 +83,6 @@
         />
       </div>
 
-      <p
-        v-if="detailsHint"
-        class="hint element-inspector__hint"
-      >
-        {{ detailsHint }}
-      </p>
-
       <div class="element-inspector__actions">
         <button
           v-if="isRotatable"
@@ -160,6 +153,7 @@ import NumberField from '@/shared/ui/NumberField/NumberField.vue';
 const KIND_LABELS: Record<SchematicElement['kind'], string> = {
   trace: 'Трасса',
   pin: 'Пин',
+  dot: 'Точка',
   text: 'Надпись',
   jumper: 'Перемычка',
   component: 'Компонент',
@@ -191,32 +185,6 @@ const isRotatable = computed(
 const canAlignTrace = computed(() => {
   const element = selected.value;
   return element?.kind === 'trace' && hasDiagonalTraceSegments(element.points);
-});
-const detailsHint = computed(() => {
-  const element = selected.value;
-  if (!element) {
-    return '';
-  }
-  if (element.kind === 'trace') {
-    const attached = Boolean(element.startAttachment || element.endAttachment);
-    const attachmentHint = attached
-      ? ' Концы, привязанные к пинам, следуют за ними; сдвиг трассы снимает привязку.'
-      : '';
-    const alignHint = canAlignTrace.value
-      ? ' Кнопка «Выровнять» разложит диагональные участки по горизонтали и вертикали.'
-      : ' Линия уже выровнена по горизонтали и вертикали.';
-    return `Точек: ${element.points.length}. Ширина линии задаётся в настройках; X/Y сдвигают всю трассу. Потяните маркер внутреннего угла, чтобы задать фаску.${attachmentHint}${alignHint}`;
-  }
-  if (element.kind === 'pin') {
-    return 'Отверстие — 50% диаметра площадки.';
-  }
-  if (element.kind === 'jumper') {
-    return 'Ширина дуги задаётся настройкой шелкографии.';
-  }
-  if (element.kind === 'component') {
-    return 'X/Y — левый верхний угол; первый вывод — точка привязки к сетке. Линии, привязанные к выводам, следуют за компонентом. Поворот можно менять здесь или клавишей R.';
-  }
-  return '';
 });
 
 function onAlignTrace(): void {
