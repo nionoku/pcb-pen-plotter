@@ -182,6 +182,23 @@ export function getTraceCornerHandles(
   return handles;
 }
 
+/** Шаг изменения фаски при перетаскивании маркера угла. */
+export const CHAMFER_STEP_MM = 0.2;
+
+function snapChamfer(
+  value: number,
+  maxChamferMm: number,
+  stepMm: number,
+): number {
+  const clamped = Math.min(maxChamferMm, Math.max(0, value));
+  if (!Number.isFinite(stepMm) || stepMm <= 0) {
+    return roundNumber(clamped);
+  }
+  const maxStepped = Math.floor((maxChamferMm + EPSILON) / stepMm) * stepMm;
+  const stepped = Math.round(clamped / stepMm) * stepMm;
+  return roundNumber(Math.min(maxStepped, Math.max(0, stepped)));
+}
+
 /**
  * Размер фаски, соответствующий положению указателя при перетаскивании
  * маркера угла. Указатель проецируется на биссектрису угла.
@@ -190,6 +207,7 @@ export function chamferFromPointer(
   points: readonly Point[],
   cornerIndex: number,
   pointer: Point,
+  stepMm = CHAMFER_STEP_MM,
 ): number | null {
   const corner = resolveCornerCut(points, cornerIndex, 0);
   if (!corner) {
@@ -211,7 +229,7 @@ export function chamferFromPointer(
     ((pointer.x - corner.current.x) * offsetX +
       (pointer.y - corner.current.y) * offsetY) /
     denominator;
-  return roundNumber(Math.min(corner.maxChamferMm, Math.max(0, raw)));
+  return snapChamfer(raw, corner.maxChamferMm, stepMm);
 }
 
 export function isFreeTracePoint(

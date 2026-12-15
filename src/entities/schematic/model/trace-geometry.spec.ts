@@ -118,10 +118,14 @@ describe('индивидуальные фаски углов', () => {
     ).toEqual([]);
   });
 
-  it('переводит перетаскивание маркера в размер фаски', () => {
+  it('переводит перетаскивание маркера в фаску с шагом 0.2 мм', () => {
     expect(chamferFromPointer(corner, 1, { x: 9, y: 1 })).toBeCloseTo(2);
     expect(chamferFromPointer(corner, 1, { x: 10, y: 0 })).toBeCloseTo(0);
-    expect(chamferFromPointer(corner, 1, { x: 0, y: 0 })).toBeCloseTo(4.5);
+    expect(chamferFromPointer(corner, 1, { x: 9.35, y: 0.65 })).toBeCloseTo(
+      1.4,
+    );
+    expect(chamferFromPointer(corner, 1, { x: 0, y: 0 })).toBeCloseTo(4.4);
+    expect(chamferFromPointer(corner, 1, { x: 0, y: 0 }, 0)).toBeCloseTo(4.5);
   });
 });
 
