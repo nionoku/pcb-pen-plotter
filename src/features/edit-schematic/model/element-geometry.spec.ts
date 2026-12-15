@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createSchematic } from '@/entities/schematic/model/defaults';
+import { toggleTraceAlignment } from '@/entities/schematic/model/trace-align';
 import type { Schematic, TraceElement } from '@/entities/schematic/model/types';
 
 import {
@@ -70,6 +71,33 @@ describe('element geometry', () => {
     const schematic = schematicWithElements();
     expect(hitTestElements(schematic, { x: 20, y: 11.5 }, 0.1)).toBeNull();
     expect(hitTestElements(schematic, { x: 20, y: 11.5 }, 1)).toBe('pin');
+  });
+
+  it('переносит исходную ломаную состояния выравнивания', () => {
+    const aligned = toggleTraceAlignment({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 5 },
+      ],
+    });
+    const moved = translateElement(aligned, 5, 7);
+    expect(moved.kind).toBe('trace');
+    if (moved.kind !== 'trace') {
+      return;
+    }
+    expect(moved.points[0]).toEqual({ x: 5, y: 7 });
+    expect(moved.alignment?.sourcePoints).toEqual([
+      { x: 5, y: 7 },
+      { x: 15, y: 12 },
+    ]);
+    const mirrored = toggleTraceAlignment(moved);
+    expect(mirrored.points).toEqual([
+      { x: 5, y: 7 },
+      { x: 5, y: 12 },
+      { x: 15, y: 12 },
+    ]);
   });
 
   it('учитывает индивидуальную ширину линии', () => {

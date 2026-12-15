@@ -77,7 +77,9 @@ export function setTraceCornerChamfer(
     overrides.push(null);
   }
   overrides[overrideIndex] = chamferMm;
-  return { ...element, cornerChamfers: overrides };
+  const updated: TraceElement = { ...element, cornerChamfers: overrides };
+  delete updated.alignment;
+  return updated;
 }
 
 export function translateElement(
@@ -86,13 +88,23 @@ export function translateElement(
   dy: number,
 ): SchematicElement {
   if (element.kind === 'trace') {
-    return {
+    const translated: TraceElement = {
       ...element,
       points: element.points.map(point => ({
         x: point.x + dx,
         y: point.y + dy,
       })),
     };
+    if (element.alignment) {
+      translated.alignment = {
+        ...element.alignment,
+        sourcePoints: element.alignment.sourcePoints.map(point => ({
+          x: point.x + dx,
+          y: point.y + dy,
+        })),
+      };
+    }
+    return translated;
   }
   if (element.kind === 'pin' || element.kind === 'dot') {
     return { ...element, x: element.x + dx, y: element.y + dy };

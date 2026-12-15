@@ -153,6 +153,76 @@ describe('editor store connections', () => {
     ]);
   });
 
+  it('при повторном выравнивании выбирает зеркальный маршрут', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic(
+      'Зеркальное выравнивание',
+    );
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addConnectedTrace({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 5 },
+      ],
+    });
+    editor.alignSelectedTrace();
+    let trace = traceElements(
+      schematics.getById(created.id)?.elements ?? [],
+    )[0];
+    expect(trace?.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 5 },
+    ]);
+    expect(trace?.alignment?.mirrored).toBe(false);
+
+    editor.alignSelectedTrace();
+    trace = traceElements(schematics.getById(created.id)?.elements ?? [])[0];
+    expect(trace?.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 5 },
+      { x: 10, y: 5 },
+    ]);
+    expect(trace?.alignment?.mirrored).toBe(true);
+  });
+
+  it('сохраняет переключение выравнивания у привязанной линии', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic(
+      'Привязанное выравнивание',
+    );
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addConnectedPin({ kind: 'pin', id: 'start', x: 0, y: 0 });
+    editor.addConnectedPin({ kind: 'pin', id: 'end', x: 10, y: 5 });
+    editor.addConnectedTrace({
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 5 },
+      ],
+    });
+    editor.alignSelectedTrace();
+    editor.alignSelectedTrace();
+    const trace = traceElements(
+      schematics.getById(created.id)?.elements ?? [],
+    )[0];
+    expect(trace?.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 5 },
+      { x: 10, y: 5 },
+    ]);
+    expect(trace?.alignment?.mirrored).toBe(true);
+  });
+
   it('сохраняет индивидуальную ширину линии при делении пином', async () => {
     setActivePinia(createPinia());
     const schematics = useSchematicsStore();

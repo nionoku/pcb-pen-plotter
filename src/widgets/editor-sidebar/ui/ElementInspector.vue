@@ -117,6 +117,7 @@
           type="button"
           class="button-link"
           :aria-disabled="!canAlignTrace"
+          :title="alignTitle"
           @click="onAlignTrace"
         >
           <AppIcon
@@ -160,7 +161,10 @@ import {
   getPinPadGeometry,
   getTraceWidthMm,
 } from '@/entities/schematic/model/element-dimensions';
-import { hasDiagonalTraceSegments } from '@/entities/schematic/model/trace-align';
+import {
+  canToggleTraceAlignment,
+  getAlignmentAction,
+} from '@/entities/schematic/model/trace-align';
 import type { SchematicElement } from '@/entities/schematic/model/types';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 import { detachTraceAttachments } from '@/entities/schematic/model/trace-attachments';
@@ -206,7 +210,13 @@ const isRotatable = computed(
 );
 const canAlignTrace = computed(() => {
   const element = selected.value;
-  return element?.kind === 'trace' && hasDiagonalTraceSegments(element.points);
+  return element?.kind === 'trace' && canToggleTraceAlignment(element);
+});
+const alignTitle = computed(() => {
+  const element = selected.value;
+  return element?.kind === 'trace' && getAlignmentAction(element) === 'mirror'
+    ? 'Выровнять зеркально'
+    : 'Выровнять';
 });
 const widthLabel = computed(() =>
   selected.value?.kind === 'pin' ? 'Ширина окантовки, мм' : 'Ширина линии, мм',

@@ -345,7 +345,11 @@ function resolveAttachedTrace(
   } else {
     delete result.endAttachment;
   }
-  return sameTraceContent(result, trace) ? trace : result;
+  if (sameTraceContent(result, trace)) {
+    return trace;
+  }
+  delete result.alignment;
+  return result;
 }
 
 export function hasTraceAttachments(trace: TraceElement): boolean {

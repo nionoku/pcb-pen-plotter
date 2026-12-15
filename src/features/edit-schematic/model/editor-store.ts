@@ -8,7 +8,7 @@ import { defineStore } from 'pinia';
 import { projectComponentPins } from '@/entities/component/lib/pin-projection';
 import { getComponent } from '@/entities/component/model/registry';
 import { useSchematicsStore } from '@/entities/schematic/model/store';
-import { alignTrace } from '@/entities/schematic/model/trace-align';
+import { toggleTraceAlignment } from '@/entities/schematic/model/trace-align';
 import { simplifyTrace } from '@/entities/schematic/model/trace-attachments';
 import {
   collectPinTargets,
@@ -321,7 +321,7 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     if (selected?.kind !== 'trace') {
       return;
     }
-    const aligned = alignTrace(selected);
+    const aligned = toggleTraceAlignment(selected);
     if (aligned !== selected) {
       replaceElement(aligned);
     }

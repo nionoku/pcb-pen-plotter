@@ -11,6 +11,15 @@ export type TraceEndpointAttachment =
   | { kind: 'pin'; elementId: string }
   | { kind: 'component-pin'; componentId: string; pinId: string };
 
+/** Данные для повторного выравнивания трассы в зеркальном варианте. */
+export interface TraceAlignment {
+  /** Исходная ломаная до первого выравнивания. */
+  sourcePoints: Point[];
+  sourceCornerChamfers?: Array<number | null>;
+  /** Текущий вариант: обычный или зеркальный. */
+  mirrored: boolean;
+}
+
 export interface TraceElement {
   kind: 'trace';
   id: string;
@@ -28,6 +37,8 @@ export interface TraceElement {
   endAttachment?: TraceEndpointAttachment;
   /** Индивидуальная ширина линии; если не задана — из настроек схемы. */
   widthMm?: number;
+  /** Состояние для переключения обычного и зеркального выравнивания. */
+  alignment?: TraceAlignment;
 }
 
 export interface PinElement {

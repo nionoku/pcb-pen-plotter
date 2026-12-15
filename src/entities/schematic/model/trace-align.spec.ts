@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { Point } from '@/shared/lib/geometry';
 
-import { alignTrace, hasDiagonalTraceSegments } from './trace-align';
+import {
+  alignTrace,
+  canToggleTraceAlignment,
+  hasDiagonalTraceSegments,
+  toggleTraceAlignment,
+} from './trace-align';
 import type { TraceElement } from './types';
 
 function makeTrace(
@@ -129,6 +134,126 @@ describe('alignTrace', () => {
       ]),
     );
     expect(alignTrace(aligned)).toBe(aligned);
+  });
+
+  it('зеркальное выравнивание меняет порядок H/V', () => {
+    const aligned = alignTrace(
+      makeTrace([
+        { x: 0, y: 0 },
+        { x: 10, y: 2 },
+      ]),
+      true,
+    );
+    expect(aligned.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 2 },
+      { x: 10, y: 2 },
+    ]);
+    expectOrthogonal(aligned.points);
+  });
+
+  it('зеркальное выравнивание равных смещений выбирает сначала вертикаль', () => {
+    const aligned = alignTrace(
+      makeTrace([
+        { x: 0, y: 0 },
+        { x: 10, y: 10 },
+      ]),
+      true,
+    );
+    expect(aligned.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 10 },
+      { x: 10, y: 10 },
+    ]);
+  });
+});
+
+describe('toggleTraceAlignment', () => {
+  it('переключает обычный и зеркальный варианты при повторных вызовах', () => {
+    const source = makeTrace(
+      [
+        { x: 0, y: 0 },
+        { x: 10, y: 2 },
+      ],
+      {
+        widthMm: 2,
+        startAttachment: { kind: 'pin', elementId: 'start' },
+        endAttachment: { kind: 'pin', elementId: 'end' },
+      },
+    );
+    const first = toggleTraceAlignment(source);
+    expect(first.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 2 },
+    ]);
+    expect(first.alignment).toEqual({
+      sourcePoints: source.points,
+      mirrored: false,
+    });
+    expect(first.widthMm).toBe(2);
+    expect(first.startAttachment).toEqual(source.startAttachment);
+    expect(first.endAttachment).toEqual(source.endAttachment);
+
+    const second = toggleTraceAlignment(first);
+    expect(second.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 2 },
+      { x: 10, y: 2 },
+    ]);
+    expect(second.alignment?.mirrored).toBe(true);
+
+    const third = toggleTraceAlignment(second);
+    expect(third.points).toEqual(first.points);
+    expect(third.alignment?.mirrored).toBe(false);
+    expect(canToggleTraceAlignment(third)).toBe(true);
+  });
+
+  it('сохраняет фаски исходных углов при обоих вариантах', () => {
+    const source = makeTrace(
+      [
+        { x: 0, y: 0 },
+        { x: 10, y: 5 },
+        { x: 20, y: 0 },
+      ],
+      { cornerChamfers: [1.2] },
+    );
+    const first = toggleTraceAlignment(source);
+    const second = toggleTraceAlignment(first);
+    expect(first.cornerChamfers).toEqual([null, 1.2, null]);
+    expect(second.cornerChamfers).toEqual([null, 1.2, null]);
+    expect(second.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 5 },
+      { x: 10, y: 5 },
+      { x: 10, y: 0 },
+      { x: 20, y: 0 },
+    ]);
+  });
+
+  it('зеркалит уже выровненную ортогональную трассу без метаданных', () => {
+    const trace = makeTrace([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+    ]);
+    const mirrored = toggleTraceAlignment(trace);
+    expect(mirrored.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 10 },
+      { x: 10, y: 10 },
+    ]);
+    expect(canToggleTraceAlignment(trace)).toBe(true);
+    expect(toggleTraceAlignment(mirrored).points).toEqual(trace.points);
+  });
+
+  it('не меняет прямую ортогональную линию без изгибов', () => {
+    const trace = makeTrace([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ]);
+    expect(toggleTraceAlignment(trace)).toBe(trace);
+    expect(canToggleTraceAlignment(trace)).toBe(false);
   });
 });
 

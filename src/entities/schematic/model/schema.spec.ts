@@ -30,6 +30,28 @@ describe('parseSchematic', () => {
     });
   });
 
+  it('сохраняет состояние зеркального выравнивания', () => {
+    const alignment = {
+      sourcePoints: points,
+      sourceCornerChamfers: [1.5],
+      mirrored: true,
+    };
+    const raw = createSchematic('Выравнивание');
+    raw.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points,
+        alignment,
+      },
+    ];
+    const parsed = parseSchematic(raw);
+    expect(parsed?.elements[0]).toMatchObject({
+      kind: 'trace',
+      alignment,
+    });
+  });
+
   it('сохраняет индивидуальную ширину линии и окантовку пина', () => {
     const raw = createSchematic('Размеры');
     raw.elements = [

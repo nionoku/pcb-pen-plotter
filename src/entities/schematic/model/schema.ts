@@ -17,6 +17,7 @@ import type {
   SchematicElement,
   SchematicSettings,
   TextElement,
+  TraceAlignment,
   TraceElement,
   TraceEndpointAttachment,
 } from './types';
@@ -96,6 +97,32 @@ function readCornerChamfers(
   return result.length > 0 ? result : undefined;
 }
 
+function readTraceAlignment(value: unknown): TraceAlignment | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const sourcePoints = Array.isArray(value['sourcePoints'])
+    ? value['sourcePoints']
+        .map(readPoint)
+        .filter((point): point is Point => point !== null)
+    : [];
+  if (sourcePoints.length < 2) {
+    return undefined;
+  }
+  const alignment: TraceAlignment = {
+    sourcePoints,
+    mirrored: value['mirrored'] === true,
+  };
+  const sourceCornerChamfers = readCornerChamfers(
+    value['sourceCornerChamfers'],
+    sourcePoints.length - 2,
+  );
+  if (sourceCornerChamfers) {
+    alignment.sourceCornerChamfers = sourceCornerChamfers;
+  }
+  return alignment;
+}
+
 function readPoint(value: unknown): Point | null {
   if (
     !isRecord(value) ||
@@ -173,6 +200,10 @@ function readElements(
         const endAttachment = readTraceAttachment(candidate['endAttachment']);
         if (endAttachment) {
           trace.endAttachment = endAttachment;
+        }
+        const alignment = readTraceAlignment(candidate['alignment']);
+        if (alignment) {
+          trace.alignment = alignment;
         }
         result.push(trace);
       }
