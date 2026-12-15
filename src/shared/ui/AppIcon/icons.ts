@@ -33,6 +33,14 @@ export type IconName =
   | 'more'
   | 'install';
 
+/**
+ * Заполненные круглые точки для иконок, которым нужен такой вид.
+ * Например, «…» в notes-app нарисована тремя залитыми кружками.
+ */
+export const ICON_DOTS: Partial<Record<IconName, readonly number[]>> = {
+  more: [5, 12, 19],
+};
+
 export const ICON_PATHS: Record<IconName, string[]> = {
   'arrow-left': ['M19 12H5', 'M12 19l-7-7 7-7'],
   'arrow-right': ['M5 12h14', 'M12 5l7 7-7 7'],
@@ -86,7 +94,7 @@ export const ICON_PATHS: Record<IconName, string[]> = {
   reset: ['M4 12a8 8 0 1 0 2.3-5.7', 'M4 4v5h5'],
   check: ['M5 12l4 4L19 6'],
   alert: ['M12 4l9 16H3L12 4Z', 'M12 10v4', 'M12 17h.01'],
-  more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
+  more: [],
   install: [
     'M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z',
     'M12 7v7',
