@@ -7,10 +7,7 @@ import { getComponent } from '@/entities/component/model/registry';
 import { splitComponentSvgLayers } from '@/entities/component/lib/layer-svg';
 import { projectComponentPins } from '@/entities/component/lib/pin-projection';
 import type { ComponentDefinition } from '@/entities/component/model/types';
-import {
-  elementColorValue,
-  resolveElementColor,
-} from '@/entities/schematic/model/element-colors';
+import { elementColorValue } from '@/entities/schematic/model/element-colors';
 import {
   LAYOUT_LAYER_CLASS,
   SILK_LAYER_CLASS,
@@ -73,7 +70,6 @@ function renderTrace(
   trace: TraceElement,
   settings: SchematicSettings,
   clipCircles: readonly ClipCircle[],
-  color?: string,
 ): string {
   const chamfered = chamferPolyline(
     trace.points,
@@ -84,6 +80,7 @@ function renderTrace(
     return '';
   }
   const widthMm = getTraceWidthMm(trace, settings);
+  const color = elementColorValue(trace.color);
   const fragments = clipPolylineByCircles(chamfered, clipCircles);
   const parts = fragments
     .filter(fragment => fragment.length >= 2)
@@ -101,18 +98,14 @@ function renderTrace(
   return parts.join('\n');
 }
 
-function renderPin(
-  pin: PinElement,
-  settings: SchematicSettings,
-  color?: string,
-): string {
+function renderPin(pin: PinElement, settings: SchematicSettings): string {
   const geometry = getPinPadGeometry(pin, settings);
   return padRingMarkup(
     pin.x,
     pin.y,
     geometry.outerDiameterMm,
     geometry.holeDiameterMm,
-    color,
+    elementColorValue(pin.color),
   );
 }
 
@@ -135,12 +128,13 @@ function renderText(element: TextElement, settings: SchematicSettings): string {
   return `<path class="${SILK_LAYER_CLASS}" fill="none" stroke="currentColor" stroke-width="${formatSvgNumber(getTextStrokeWidthMm(element, settings))}" stroke-linecap="round" stroke-linejoin="round" transform="${transform}" d="${textPath.d}"/>`;
 }
 
-function renderDot(
-  element: DotElement,
-  settings: SchematicSettings,
-  color?: string,
-): string {
-  return layoutDiscMarkup(element.x, element.y, settings.traceWidthMm, color);
+function renderDot(element: DotElement, settings: SchematicSettings): string {
+  return layoutDiscMarkup(
+    element.x,
+    element.y,
+    settings.traceWidthMm,
+    elementColorValue(element.color),
+  );
 }
 
 function renderJumper(
@@ -240,18 +234,10 @@ export function renderSchematicArtwork(
       renderComponentLayer(component, definition, componentLayers.silkscreen),
     );
   }
-  const colorOf = (
-    element: TraceElement | PinElement | DotElement,
-  ): string | undefined =>
-    elementColorValue(
-      resolveElementColor(element.color, element.groupId, schematic.groups),
-    );
   const layoutParts = [
-    ...traces.map(trace =>
-      renderTrace(trace, settings, clipCircles, colorOf(trace)),
-    ),
-    ...pins.map(pin => renderPin(pin, settings, colorOf(pin))),
-    ...dots.map(dot => renderDot(dot, settings, colorOf(dot))),
+    ...traces.map(trace => renderTrace(trace, settings, clipCircles)),
+    ...pins.map(pin => renderPin(pin, settings)),
+    ...dots.map(dot => renderDot(dot, settings)),
     ...componentLayoutParts,
   ].filter(Boolean);
   const silkParts = [

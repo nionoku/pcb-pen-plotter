@@ -167,53 +167,6 @@ describe('renderSchematicArtwork', () => {
     expect(artwork).toContain('fill="#a3c9e9"');
   });
 
-  it('наследует цвет группы для трасс, пинов и точек', () => {
-    const schematic = createSchematic('Цвета групп');
-    schematic.groups = [
-      { id: 'group', name: 'Группа', color: 'red' },
-      { id: 'own', name: 'Своя' },
-    ];
-    schematic.elements = [
-      {
-        kind: 'trace',
-        id: 'trace',
-        points: [
-          { x: 0, y: 0 },
-          { x: 10, y: 0 },
-        ],
-        groupId: 'group',
-      },
-      {
-        kind: 'pin',
-        id: 'pin',
-        x: 20,
-        y: 10,
-        groupId: 'group',
-      },
-      {
-        kind: 'dot',
-        id: 'dot',
-        x: 30,
-        y: 10,
-        groupId: 'group',
-      },
-      {
-        kind: 'trace',
-        id: 'own',
-        points: [
-          { x: 0, y: 10 },
-          { x: 10, y: 10 },
-        ],
-        color: 'blue',
-        groupId: 'group',
-      },
-    ];
-    const artwork = renderSchematicArtwork(schematic);
-    expect(artwork).toContain('stroke="#f28b82"');
-    expect(artwork).toContain('fill="#f28b82"');
-    expect(artwork).toContain('stroke="#a3c9e9"');
-  });
-
   it('рисует индивидуальную ширину линии', () => {
     const schematic = createSchematic('Индивидуальная ширина');
     schematic.settings.traceWidthMm = 1;

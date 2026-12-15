@@ -33,7 +33,6 @@ export type IconName =
   | 'more'
   | 'install'
   | 'chevron-down'
-  | 'drag'
   | 'center';
 
 /**
@@ -105,14 +104,6 @@ export const ICON_PATHS: Record<IconName, string[]> = {
     'M3 12h3',
     'M18 12h3',
     'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
-  ],
-  drag: [
-    'M9 6h.01',
-    'M9 12h.01',
-    'M9 18h.01',
-    'M15 6h.01',
-    'M15 12h.01',
-    'M15 18h.01',
   ],
   install: [
     'M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z',

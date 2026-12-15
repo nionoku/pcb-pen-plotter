@@ -419,7 +419,6 @@ import type {
   TextElement,
   TraceElement,
 } from '@/entities/schematic/model/types';
-import type { EditorSnapshot } from '@/features/edit-schematic/model/editor-store';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 import {
   collectLineSnapTargets,
@@ -460,7 +459,7 @@ interface PanState {
 interface DragState {
   id: string;
   original: SchematicElement;
-  before: EditorSnapshot;
+  before: SchematicElement[];
   startBoard: Point;
   lastDx: number;
   lastDy: number;
@@ -470,7 +469,7 @@ interface CornerDragState {
   id: string;
   cornerIndex: number;
   original: TraceElement;
-  before: EditorSnapshot;
+  before: SchematicElement[];
   lastChamfer: number | null;
 }
 

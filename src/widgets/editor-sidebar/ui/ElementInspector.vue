@@ -106,38 +106,8 @@
       <ElementColorPicker
         v-if="isColorable"
         :model-value="colorValue"
-        :empty-label="colorEmptyLabel"
-        :empty-kind="colorEmptyKind"
-        :empty-color="colorEmptyColor"
         @update:model-value="onColorChange"
       />
-
-      <div
-        v-if="groups.length > 0"
-        class="field element-inspector__group"
-      >
-        <label
-          class="field__label"
-          :for="groupSelectId"
-        >
-          {{ t('editor.inspector.group') }}
-        </label>
-        <select
-          :id="groupSelectId"
-          class="field__input"
-          :value="selectedGroupId"
-          @change="onGroupChange"
-        >
-          <option value="">{{ t('editor.inspector.noGroup') }}</option>
-          <option
-            v-for="group in groups"
-            :key="group.id"
-            :value="group.id"
-          >
-            {{ group.name }}
-          </option>
-        </select>
-      </div>
 
       <div class="element-inspector__actions">
         <button
@@ -197,7 +167,6 @@ import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getComponent } from '@/entities/component/model/registry';
-import { elementColorValue } from '@/entities/schematic/model/element-colors';
 import type { ElementColor } from '@/entities/schematic/model/element-colors';
 import { localizedComponentName } from '@/entities/component/lib/localized-component';
 import {
@@ -224,29 +193,9 @@ const { t } = useI18n();
 const editor = useEditorStore();
 const titleId = `editor-inspector-${useId()}`;
 const textId = `editor-inspector-text-${useId()}`;
-const groupSelectId = `editor-inspector-group-${useId()}`;
 
 const selected = computed(() => editor.selectedElement);
 const settings = computed(() => editor.activeSchematic?.settings ?? null);
-const groups = computed(() => editor.activeSchematic?.groups ?? []);
-const selectedGroup = computed(() => {
-  const groupId = selected.value?.groupId;
-  return groupId
-    ? (groups.value.find(group => group.id === groupId) ?? null)
-    : null;
-});
-const selectedGroupId = computed(() => selected.value?.groupId ?? '');
-const colorEmptyLabel = computed(() =>
-  selectedGroup.value?.color
-    ? t('editor.inspector.groupColor')
-    : t('editor.inspector.layerColor'),
-);
-const colorEmptyKind = computed<'layer' | 'color'>(() =>
-  selectedGroup.value?.color ? 'color' : 'layer',
-);
-const colorEmptyColor = computed(() =>
-  elementColorValue(selectedGroup.value?.color),
-);
 const position = computed(() => {
   const element = selected.value;
   return element ? getElementAnchor(element) : { x: 0, y: 0 };
@@ -410,15 +359,6 @@ function onRotationChange(value: number): void {
   }
 }
 
-function onGroupChange(event: Event): void {
-  const element = selected.value;
-  if (!element) {
-    return;
-  }
-  const groupId = (event.currentTarget as HTMLSelectElement).value;
-  editor.setElementGroup(element.id, groupId || null);
-}
-
 function onColorChange(color: ElementColor | undefined): void {
   const element = selected.value;
   if (
@@ -452,10 +392,6 @@ function onColorChange(color: ElementColor | undefined): void {
 }
 
 .element-inspector__width {
-  margin-block-end: 0.5rem;
-}
-
-.element-inspector__group {
   margin-block-end: 0.5rem;
 }
 

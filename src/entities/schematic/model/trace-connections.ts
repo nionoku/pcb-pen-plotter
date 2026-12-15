@@ -448,9 +448,6 @@ export function connectTraceToTargets(
     if (simplified.color !== undefined) {
       piece.color = simplified.color;
     }
-    if (simplified.groupId !== undefined) {
-      piece.groupId = simplified.groupId;
-    }
     if (simplified.cornerChamfers) {
       piece.cornerChamfers = augmented
         .slice(startBoundary + 1, endBoundary)

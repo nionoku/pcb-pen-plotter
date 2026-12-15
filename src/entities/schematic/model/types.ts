@@ -38,10 +38,8 @@ export interface TraceElement {
   endAttachment?: TraceEndpointAttachment;
   /** Индивидуальная ширина линии; если не задана — из настроек схемы. */
   widthMm?: number;
-  /** Индивидуальный цвет линии; если не задан — цвет группы или слоя. */
+  /** Индивидуальный цвет линии; если не задан — цвет слоя макета. */
   color?: ElementColor;
-  /** Группа линии; если не задана — элемент вне группы. */
-  groupId?: string;
   /** Состояние для переключения обычного и зеркального выравнивания. */
   alignment?: TraceAlignment;
 }
@@ -53,10 +51,8 @@ export interface PinElement {
   y: number;
   /** Индивидуальная толщина кольца площадки; если не задана — из настроек схемы. */
   outlineWidthMm?: number;
-  /** Индивидуальный цвет площадки; если не задан — цвет группы или слоя. */
+  /** Индивидуальный цвет площадки; если не задан — цвет слоя макета. */
   color?: ElementColor;
-  /** Группа пина; если не задана — элемент вне группы. */
-  groupId?: string;
 }
 
 /**
@@ -68,10 +64,8 @@ export interface DotElement {
   id: string;
   x: number;
   y: number;
-  /** Индивидуальный цвет точки; если не задан — цвет группы или слоя. */
+  /** Индивидуальный цвет точки; если не задан — цвет слоя макета. */
   color?: ElementColor;
-  /** Группа точки; если не задана — элемент вне группы. */
-  groupId?: string;
 }
 
 export interface TextElement {
@@ -82,8 +76,6 @@ export interface TextElement {
   text: string;
   sizeMm: number;
   rotationDeg: number;
-  /** Группа надписи; если не задана — элемент вне группы. */
-  groupId?: string;
 }
 
 export interface JumperElement {
@@ -91,8 +83,6 @@ export interface JumperElement {
   id: string;
   from: Point;
   to: Point;
-  /** Группа перемычки; если не задана — элемент вне группы. */
-  groupId?: string;
 }
 
 export interface ComponentElement {
@@ -102,8 +92,6 @@ export interface ComponentElement {
   x: number;
   y: number;
   rotationDeg: number;
-  /** Группа компонента; если не задана — элемент вне группы. */
-  groupId?: string;
 }
 
 export type SchematicElement =
@@ -115,12 +103,6 @@ export type SchematicElement =
   | ComponentElement;
 
 export type SchematicElementKind = SchematicElement['kind'];
-
-export interface SchematicGroup {
-  id: string;
-  name: string;
-  color?: ElementColor;
-}
 
 export interface SchematicSettings {
   widthMm: number;
@@ -141,7 +123,6 @@ export interface Schematic {
   settings: SchematicSettings;
   gcode: GcodeSettings;
   elements: SchematicElement[];
-  groups: SchematicGroup[];
   createdAt: string;
   updatedAt: string;
 }

@@ -42,7 +42,6 @@ export function createSchematic(name = translate('schematics.new')): Schematic {
     settings: createDefaultSchematicSettings(),
     gcode: createDefaultGcodeSettings(),
     elements: [],
-    groups: [],
     createdAt: now,
     updatedAt: now,
   };

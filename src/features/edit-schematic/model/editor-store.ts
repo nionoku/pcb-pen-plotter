@@ -17,15 +17,12 @@ import {
   connectTargetsToTraces,
   connectTraceToTargets,
 } from '@/entities/schematic/model/trace-connections';
-import type { ElementColor } from '@/entities/schematic/model/element-colors';
-import { createId } from '@/shared/lib/id';
 import type {
   ComponentElement,
   DotElement,
   PinElement,
   Schematic,
   SchematicElement,
-  SchematicGroup,
   SchematicSettings,
   TraceElement,
 } from '@/entities/schematic/model/types';
@@ -41,19 +38,17 @@ export type EditorTool =
 const HISTORY_LIMIT = 50;
 const DOT_CONNECTION_TOLERANCE_MM = 0.01;
 
-export interface EditorSnapshot {
-  elements: SchematicElement[];
-  groups: SchematicGroup[];
-}
-
 function cloneElements(
   elements: readonly SchematicElement[],
 ): SchematicElement[] {
   return JSON.parse(JSON.stringify(elements)) as SchematicElement[];
 }
 
-function cloneGroups(groups: readonly SchematicGroup[]): SchematicGroup[] {
-  return JSON.parse(JSON.stringify(groups)) as SchematicGroup[];
+function sameElements(
+  first: readonly SchematicElement[],
+  second: readonly SchematicElement[],
+): boolean {
+  return JSON.stringify(first) === JSON.stringify(second);
 }
 
 export const useEditorStore = defineStore('schematic-editor', () => {
@@ -63,8 +58,8 @@ export const useEditorStore = defineStore('schematic-editor', () => {
   const tool = ref<EditorTool>('select');
   const armedComponentId = ref<string | null>(null);
   const selectedId = ref<string | null>(null);
-  const undoStack = ref<EditorSnapshot[]>([]);
-  const redoStack = ref<EditorSnapshot[]>([]);
+  const undoStack = ref<SchematicElement[][]>([]);
+  const redoStack = ref<SchematicElement[][]>([]);
   const routingIssues = ref<TraceRoutingIssue[]>([]);
   const routingChecked = ref(false);
   const routingIssueTraceIds = computed(() => {
@@ -159,24 +154,7 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     return cloneElements(activeSchematic.value?.elements ?? []);
   }
 
-  function captureSnapshot(): EditorSnapshot {
-    return {
-      elements: cloneElements(activeSchematic.value?.elements ?? []),
-      groups: cloneGroups(activeSchematic.value?.groups ?? []),
-    };
-  }
-
-  function sameSnapshot(
-    first: EditorSnapshot,
-    second: EditorSnapshot,
-  ): boolean {
-    return (
-      JSON.stringify(first.groups) === JSON.stringify(second.groups) &&
-      JSON.stringify(first.elements) === JSON.stringify(second.elements)
-    );
-  }
-
-  function pushUndo(snapshot: EditorSnapshot): void {
+  function pushUndo(snapshot: SchematicElement[]): void {
     undoStack.value.push(snapshot);
     if (undoStack.value.length > HISTORY_LIMIT) {
       undoStack.value.shift();
@@ -193,36 +171,25 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     }
   }
 
-  function commitSchematic(mutator: (snapshot: EditorSnapshot) => void): void {
+  function commitElements(
+    mutator: (elements: SchematicElement[]) => SchematicElement[],
+  ): void {
     const id = activeSchematicId.value;
     const schematic = id ? schematicsStore.getById(id) : undefined;
     if (!id || !schematic) {
       return;
     }
-    const before = captureSnapshot();
-    const next: EditorSnapshot = {
-      elements: cloneElements(before.elements),
-      groups: cloneGroups(before.groups),
-    };
-    mutator(next);
-    if (sameSnapshot(before, next)) {
+    const before = cloneElements(schematic.elements);
+    const next = mutator(cloneElements(before));
+    if (sameElements(before, next)) {
       return;
     }
     schematicsStore.applyChange(id, doc => {
-      doc.elements = next.elements;
-      doc.groups = next.groups;
+      doc.elements = next;
     });
     clearRoutingCheck();
     pushUndo(before);
-    ensureSelection(next.elements);
-  }
-
-  function commitElements(
-    mutator: (elements: SchematicElement[]) => SchematicElement[],
-  ): void {
-    commitSchematic(snapshot => {
-      snapshot.elements = mutator(snapshot.elements);
-    });
+    ensureSelection(next);
   }
 
   function updateElementsLive(
@@ -238,68 +205,15 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     clearRoutingCheck();
   }
 
-  function beginInteraction(): EditorSnapshot {
-    return captureSnapshot();
+  function beginInteraction(): SchematicElement[] {
+    return captureElements();
   }
 
-  function finishInteraction(before: EditorSnapshot): void {
-    if (!sameSnapshot(before, captureSnapshot())) {
+  function finishInteraction(before: SchematicElement[]): void {
+    const current = activeSchematic.value?.elements ?? [];
+    if (!sameElements(before, current)) {
       pushUndo(before);
     }
-  }
-
-  function addGroup(name: string, color?: ElementColor): string {
-    const group: SchematicGroup = { id: createId(), name };
-    if (color) {
-      group.color = color;
-    }
-    commitSchematic(snapshot => {
-      snapshot.groups.push(group);
-    });
-    return group.id;
-  }
-
-  function updateGroup(group: SchematicGroup): void {
-    commitSchematic(snapshot => {
-      snapshot.groups = snapshot.groups.map(candidate =>
-        candidate.id === group.id ? { ...group } : candidate,
-      );
-    });
-  }
-
-  function removeGroup(groupId: string): void {
-    commitSchematic(snapshot => {
-      snapshot.groups = snapshot.groups.filter(group => group.id !== groupId);
-      snapshot.elements = snapshot.elements.map(element => {
-        if (element.groupId !== groupId) {
-          return element;
-        }
-        const updated = { ...element };
-        delete updated.groupId;
-        return updated;
-      });
-    });
-  }
-
-  function setElementGroup(elementId: string, groupId: string | null): void {
-    const groups = activeSchematic.value?.groups ?? [];
-    if (groupId && !groups.some(group => group.id === groupId)) {
-      return;
-    }
-    commitElements(elements =>
-      elements.map(element => {
-        if (element.id !== elementId) {
-          return element;
-        }
-        const updated = { ...element };
-        if (groupId) {
-          updated.groupId = groupId;
-        } else {
-          delete updated.groupId;
-        }
-        return updated;
-      }),
-    );
   }
 
   function addElement(element: SchematicElement, selectElement = true): void {
@@ -491,14 +405,13 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     if (!id || !previous) {
       return;
     }
-    const current = captureSnapshot();
+    const current = captureElements();
     redoStack.value.push(current);
     schematicsStore.applyChange(id, doc => {
-      doc.elements = previous.elements;
-      doc.groups = previous.groups;
+      doc.elements = previous;
     });
     clearRoutingCheck();
-    ensureSelection(previous.elements);
+    ensureSelection(previous);
   }
 
   function redo(): void {
@@ -507,14 +420,13 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     if (!id || !next) {
       return;
     }
-    const current = captureSnapshot();
+    const current = captureElements();
     undoStack.value.push(current);
     schematicsStore.applyChange(id, doc => {
-      doc.elements = next.elements;
-      doc.groups = next.groups;
+      doc.elements = next;
     });
     clearRoutingCheck();
-    ensureSelection(next.elements);
+    ensureSelection(next);
   }
 
   return {
@@ -548,10 +460,6 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     addConnectedComponent,
     removeElement,
     replaceElement,
-    addGroup,
-    updateGroup,
-    removeGroup,
-    setElementGroup,
     deleteSelected,
     rotateSelected,
     placeSchematicInCenter,
