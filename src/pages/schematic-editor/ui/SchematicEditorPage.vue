@@ -344,7 +344,7 @@ onBeforeUnmount(() => {
 .editor-page__heading h1 {
   grid-row: 1;
   grid-column: 2;
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
   letter-spacing: -0.02em;
 }
 

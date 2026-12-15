@@ -16,7 +16,7 @@
         </h1>
         <button
           type="button"
-          class="icon-button"
+          class="icon-button icon-button--plain"
           :aria-label="t('common.close')"
           @click="closeDialog"
         >

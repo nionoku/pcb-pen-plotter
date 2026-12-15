@@ -18,8 +18,9 @@
       <div class="app-header__actions">
         <button
           type="button"
-          class="icon-button"
+          class="button-link app-header__menu"
           :aria-label="t('app.menu')"
+          :title="t('app.menu')"
           :popovertarget="menuId"
         >
           <AppIcon
@@ -32,6 +33,7 @@
           ref="menuRef"
           class="app-menu"
           popover="auto"
+          :aria-label="t('app.menu')"
           @toggle="onMenuToggle"
         >
           <button
@@ -42,7 +44,7 @@
           >
             <AppIcon
               name="download"
-              :size="16"
+              :size="18"
             />
             {{ t('app.export') }}
           </button>
@@ -163,10 +165,18 @@ function exportAllLayouts(): void {
   align-items: center;
 }
 
+.app-header__menu {
+  inline-size: 2.5rem;
+  padding: 0;
+  justify-content: center;
+}
+
 .app-menu {
-  min-inline-size: 10rem;
+  inline-size: min(14rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 5rem);
   margin: 0;
-  padding: 0.25rem;
+  padding: 0.35rem;
+  overflow: auto;
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
   background: var(--color-surface);
@@ -177,7 +187,11 @@ function exportAllLayouts(): void {
 @supports (position-area: block-end) {
   .app-menu {
     position-area: block-end span-inline-end;
-    position-try-fallbacks: flip-block, flip-inline;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    margin-block-start: 0.35rem;
     inset: auto;
   }
 }
@@ -185,7 +199,7 @@ function exportAllLayouts(): void {
 @supports not (position-area: block-end) {
   .app-menu {
     position: fixed;
-    inset-block: 3.75rem auto;
+    inset-block: 4.25rem auto;
     inset-inline: auto 1rem;
     margin: 0;
   }
@@ -194,16 +208,15 @@ function exportAllLayouts(): void {
 .app-menu__item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
   inline-size: 100%;
-  min-block-size: 2.25rem;
-  padding: 0.4rem 0.6rem;
+  min-block-size: 2.5rem;
+  padding: 0.55rem 0.6rem;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: 0.25rem;
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 0.9375rem;
   text-align: start;
   white-space: nowrap;
   cursor: pointer;
@@ -211,11 +224,10 @@ function exportAllLayouts(): void {
 
 .app-menu__item:hover:not(:disabled) {
   background: var(--color-accent-soft);
-  color: var(--color-accent);
 }
 
 .app-menu__item:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 

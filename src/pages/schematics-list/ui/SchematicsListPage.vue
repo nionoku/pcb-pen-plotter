@@ -356,7 +356,7 @@ async function confirmDelete(): Promise<void> {
 }
 
 .schematics-page__empty h2 {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
 }
 
 .schematics-page__empty p {

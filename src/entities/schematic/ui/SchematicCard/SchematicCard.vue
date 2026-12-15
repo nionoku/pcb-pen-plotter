@@ -133,7 +133,7 @@ const elementsLabel = computed(() =>
 }
 
 .schematic-card__title {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 600;
 }
 
@@ -155,7 +155,7 @@ const elementsLabel = computed(() =>
 
 .schematic-card__actions {
   display: flex;
-  gap: 0.2rem;
+  gap: 0.35rem;
 }
 
 @media (width <= 38rem) {

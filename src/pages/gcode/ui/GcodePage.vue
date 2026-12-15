@@ -136,7 +136,7 @@ onBeforeUnmount(() => {
 }
 
 .gcode-page__header h1 {
-  font-size: clamp(1.6rem, 4vw, 2.25rem);
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
   letter-spacing: -0.02em;
 }
 
