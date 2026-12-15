@@ -1,0 +1,130 @@
+{
+  "id": "esp32-c3-super-mini",
+  "name": "ESP32-C3 Super Mini",
+  "category": "module",
+  "description": "Плата ESP32-C3 Super Mini 18 × 22,52 мм: два ряда по 8 выводов, шаг 2,54 мм, расстояние между рядами 15,24 мм. Встречающаяся спецификация 18 × 23 мм; принят размер 22,52 × 18 мм. Площадки Ø1,6 мм, отверстия Ø0,8 мм. Подписи выводов (V1601, USB-C сверху): левый ряд сверху вниз — 5V, GND, 3V3, 4, 3, 2, 1, 0; правый — 5, 6, 7, 8, 9, 10, 20, 21. Цифры — номера GPIO. У других производителей порядок подписей может отличаться.",
+  "sizeMm": {
+    "widthMm": 18,
+    "heightMm": 22.52
+  },
+  "svg": "<g>\n    <rect class=\"pcb-layer-silk\" x=\"0.1\" y=\"0.1\" width=\"17.8\" height=\"22.32\" rx=\"0.8\" ry=\"0.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.18\"/>\n    <rect class=\"pcb-layer-silk\" x=\"6.6\" y=\"0.1\" width=\"4.8\" height=\"2.6\" rx=\"0.4\" ry=\"0.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.18\"/>\n    <circle class=\"pcb-layer-silk\" cx=\"1.38\" cy=\"1.25\" r=\"0.16\" fill=\"currentColor\" stroke=\"none\"/>\n    <text class=\"pcb-layer-silk\" x=\"9\" y=\"11.7\" font-size=\"0.88\" text-anchor=\"middle\" stroke-width=\"0.15\" fill=\"none\" stroke=\"currentColor\">ESP32-C3 Super Mini</text>\n    <text class=\"pcb-layer-silk\" x=\"2.3\" y=\"2.77\" font-size=\"0.8\" text-anchor=\"start\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">5V</text>\n    <text class=\"pcb-layer-silk\" x=\"2.3\" y=\"5.31\" font-size=\"0.8\" text-anchor=\"start\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">GND</text>\n    <text class=\"pcb-layer-silk\" x=\"2.3\" y=\"7.85\" font-size=\"0.8\" text-anchor=\"start\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">3V3</text>\n    <text class=\"pcb-layer-silk\" x=\"2.3\" y=\"10.39\" font-size=\"0.8\" text-anchor=\"start\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">4</text>\n    <text class=\"pcb-layer-silk\" x=\"2.3\" y=\"12.93\" font-size=\"0.8\" text-anchor=\"start\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">3</text>\n    <text class=\"pcb-layer-silk\" x=\"2.3\" y=\"15.47\" font-size=\"0.8\" text-anchor=\"start\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">2</text>\n    <text class=\"pcb-layer-silk\" x=\"2.3\" y=\"18.01\" font-size=\"0.8\" text-anchor=\"start\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">1</text>\n    <text class=\"pcb-layer-silk\" x=\"2.3\" y=\"20.55\" font-size=\"0.8\" text-anchor=\"start\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">0</text>\n    <text class=\"pcb-layer-silk\" x=\"15.7\" y=\"2.77\" font-size=\"0.8\" text-anchor=\"end\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">5</text>\n    <text class=\"pcb-layer-silk\" x=\"15.7\" y=\"5.31\" font-size=\"0.8\" text-anchor=\"end\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">6</text>\n    <text class=\"pcb-layer-silk\" x=\"15.7\" y=\"7.85\" font-size=\"0.8\" text-anchor=\"end\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">7</text>\n    <text class=\"pcb-layer-silk\" x=\"15.7\" y=\"10.39\" font-size=\"0.8\" text-anchor=\"end\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">8</text>\n    <text class=\"pcb-layer-silk\" x=\"15.7\" y=\"12.93\" font-size=\"0.8\" text-anchor=\"end\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">9</text>\n    <text class=\"pcb-layer-silk\" x=\"15.7\" y=\"15.47\" font-size=\"0.8\" text-anchor=\"end\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">10</text>\n    <text class=\"pcb-layer-silk\" x=\"15.7\" y=\"18.01\" font-size=\"0.8\" text-anchor=\"end\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">20</text>\n    <text class=\"pcb-layer-silk\" x=\"15.7\" y=\"20.55\" font-size=\"0.8\" text-anchor=\"end\" stroke-width=\"0.12\" fill=\"none\" stroke=\"currentColor\">21</text>\n    <circle class=\"pcb-layer-layout\" cx=\"1.38\" cy=\"2.37\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"16.62\" cy=\"2.37\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"1.38\" cy=\"4.91\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"16.62\" cy=\"4.91\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"1.38\" cy=\"7.45\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"16.62\" cy=\"7.45\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"1.38\" cy=\"9.99\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"16.62\" cy=\"9.99\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"1.38\" cy=\"12.53\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"16.62\" cy=\"12.53\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"1.38\" cy=\"15.07\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"16.62\" cy=\"15.07\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"1.38\" cy=\"17.61\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"16.62\" cy=\"17.61\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"1.38\" cy=\"20.15\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"16.62\" cy=\"20.15\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n  </g>",
+  "pins": [
+    {
+      "id": "1",
+      "x": 1.38,
+      "y": 2.369999999999999,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "16",
+      "x": 16.62,
+      "y": 2.369999999999999,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "2",
+      "x": 1.38,
+      "y": 4.909999999999999,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "15",
+      "x": 16.62,
+      "y": 4.909999999999999,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "3",
+      "x": 1.38,
+      "y": 7.449999999999999,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "14",
+      "x": 16.62,
+      "y": 7.449999999999999,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "4",
+      "x": 1.38,
+      "y": 9.989999999999998,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "13",
+      "x": 16.62,
+      "y": 9.989999999999998,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "5",
+      "x": 1.38,
+      "y": 12.53,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "12",
+      "x": 16.62,
+      "y": 12.53,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "6",
+      "x": 1.38,
+      "y": 15.069999999999999,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "11",
+      "x": 16.62,
+      "y": 15.069999999999999,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "7",
+      "x": 1.38,
+      "y": 17.61,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "10",
+      "x": 16.62,
+      "y": 17.61,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "8",
+      "x": 1.38,
+      "y": 20.15,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "9",
+      "x": 16.62,
+      "y": 20.15,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    }
+  ],
+  "source": {
+    "title": "ESP32-C3 SuperMini — dimensions 22.52 × 18 mm (2 × 8 pins, 15.24 mm between rows)",
+    "url": "https://xemstudio.com/objects/esp32-c3-supermini/esp32-c3-supermini/"
+  },
+  "tags": ["ESP32", "Wi-Fi", "Bluetooth", "модуль"]
+}

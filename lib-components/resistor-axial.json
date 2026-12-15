@@ -1,0 +1,32 @@
+{
+  "id": "resistor-axial",
+  "name": "Резистор осевой",
+  "category": "passive",
+  "description": "Выводной резистор 1/4 Вт: корпус 6,3 × 2,4 мм, шаг выводов 10,16 мм, площадки Ø1,6 мм с отверстием Ø0,8 мм.",
+  "sizeMm": {
+    "widthMm": 11.76,
+    "heightMm": 2.4
+  },
+  "svg": "<g>\n    <circle class=\"pcb-layer-layout\" cx=\"0.8\" cy=\"1.2\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <circle class=\"pcb-layer-layout\" cx=\"10.96\" cy=\"1.2\" r=\"0.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.4\"/>\n    <rect class=\"pcb-layer-silk\" x=\"2.73\" y=\"0.1\" width=\"6.3\" height=\"2.2\" rx=\"0.2\" ry=\"0.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.18\"/>\n    <text class=\"pcb-layer-silk\" x=\"5.88\" y=\"1.75\" font-size=\"1.1\" text-anchor=\"middle\" stroke-width=\"0.18\" fill=\"none\" stroke=\"currentColor\">R</text>\n  </g>",
+  "pins": [
+    {
+      "id": "1",
+      "x": 0.8,
+      "y": 1.2,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    },
+    {
+      "id": "2",
+      "x": 10.96,
+      "y": 1.2,
+      "padDiameterMm": 1.6,
+      "holeDiameterMm": 0.8
+    }
+  ],
+  "source": {
+    "title": "YAGEO CFR Series — Carbon Film Resistors (DIN 0207, 1/4 W)",
+    "url": "https://www.unikeyic.com/media/datasheet/fb/5d/9337/fb/5973bed06a59365faca5e75c5522c4d5.pdf"
+  },
+  "tags": ["резистор", "through-hole", "axial"]
+}

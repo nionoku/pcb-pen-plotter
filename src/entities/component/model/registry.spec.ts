@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseSvgArtwork } from '@/entities/gcode/lib/svg-parser';
+import { pinsMarkup } from '@/entities/component/lib/pins-markup';
 
 import { getAllComponentIds, getComponent, listComponents } from './registry';
 
@@ -41,6 +42,7 @@ describe('component registry', () => {
         expect(pin.padDiameterMm).toBeGreaterThan(0);
         expect(pin.holeDiameterMm).toBeGreaterThanOrEqual(0);
         expect(pin.holeDiameterMm).toBeLessThan(pin.padDiameterMm);
+        expect(component.svg).toContain(pinsMarkup([pin]));
       }
       expect(component.svg.trim().startsWith('<g')).toBe(true);
       expect(component.svg.trim().endsWith('</g>')).toBe(true);

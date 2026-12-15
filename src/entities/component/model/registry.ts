@@ -1,22 +1,33 @@
 /**
  * @fileoverview Реестр компонентов.
  *
- * Модули каталога подключаются автоматически: чтобы добавить компонент,
- * достаточно положить новый файл в `lib/catalog`. Каждый модуль обязан
- * экспортировать ComponentDefinition по умолчанию.
+ * JSON-файлы библиотеки в корневой папке `lib-components` подключаются
+ * автоматически: чтобы добавить компонент, достаточно положить новый файл
+ * в эту папку. Идентификатор компонента должен совпадать с именем файла.
  */
 
 import type { ComponentDefinition } from './types';
+import { parseComponentDefinition } from './schema';
 
-type ComponentModule = { default: ComponentDefinition };
+type ComponentModule = { default: unknown };
 
-const modules = import.meta.glob<ComponentModule>('../lib/catalog/*.ts', {
+const modules = import.meta.glob<ComponentModule>('/lib-components/*.json', {
   eager: true,
 });
 
 const components = new Map<string, ComponentDefinition>();
-for (const module of Object.values(modules)) {
-  const definition = module.default;
+for (const [path, module] of Object.entries(modules)) {
+  const definition = parseComponentDefinition(module.default, path);
+  const fileName =
+    path
+      .split('/')
+      .pop()
+      ?.replace(/\.json$/, '') ?? '';
+  if (fileName && definition.id !== fileName) {
+    throw new Error(
+      `${path}: идентификатор «${definition.id}» не совпадает с именем файла «${fileName}».`,
+    );
+  }
   if (components.has(definition.id)) {
     throw new Error(`Повторяющийся идентификатор компонента: ${definition.id}`);
   }

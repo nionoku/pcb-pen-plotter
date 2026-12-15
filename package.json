@@ -13,8 +13,8 @@
     "lint:all": "npm run lint && npm run lint:css",
     "test": "vitest run",
     "test:watch": "vitest",
-    "format": "prettier --write \"src/**/*.{ts,vue,css,json}\" \"*.{ts,js,json}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,vue,css,json}\" \"*.{ts,js,json}\"",
+    "format": "prettier --write \"src/**/*.{ts,vue,css,json}\" \"lib-components/**/*.json\" \"*.{ts,js,json}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,vue,css,json}\" \"lib-components/**/*.json\" \"*.{ts,js,json}\"",
     "components:check": "vitest run src/entities/component/model/registry.spec.ts"
   },
   "dependencies": {
