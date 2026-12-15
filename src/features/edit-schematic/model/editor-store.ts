@@ -422,13 +422,13 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     return { ...rotated, x: rotated.x + dx, y: rotated.y + dy };
   }
 
-  function rotateSelected(): void {
+  function rotateSelected(degree: number = 45): void {
     const selected = selectedElement.value;
     if (!selected) {
       return;
     }
     if (selected.kind === 'component' || selected.kind === 'text') {
-      replaceElement(rotatedElement(selected, selected.rotationDeg + 90));
+      replaceElement(rotatedElement(selected, selected.rotationDeg + degree));
     }
   }
 

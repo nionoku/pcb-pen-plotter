@@ -150,7 +150,7 @@ export default {
       traceWidth: 'Line width, mm',
       pinWidth: 'Outline width, mm',
       pinWidthHint: 'Ring thickness; the hole is recalculated.',
-      rotate90: 'Rotate 90°',
+      rotate45: 'Rotate 45°',
       align: 'Align',
       alignMirror: 'Align mirrored',
       delete: 'Delete',

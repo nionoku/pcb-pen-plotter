@@ -150,7 +150,7 @@
             name="rotate"
             :size="16"
           />
-          {{ t('editor.inspector.rotate90') }}
+          {{ t('editor.inspector.rotate45') }}
         </button>
         <button
           v-if="selected.kind === 'trace'"
