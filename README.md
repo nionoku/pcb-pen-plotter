@@ -1,6 +1,6 @@
 # 🖊️ PCB Pen Plotter
 
-**Version:** `1.2.0`
+**Version:** `1.5.0`
 
 PCB Pen Plotter is a local-first PCB layout editor that runs entirely in the
 browser. Schematics live in the Origin Private File System (OPFS), and layouts
