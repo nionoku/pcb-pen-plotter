@@ -1,0 +1,226 @@
+/**
+ * @fileoverview Нормализация и проверка сохранённых схем.
+ */
+
+import { createDefaultGcodeSettings } from '@/entities/gcode/model/defaults';
+import { createId } from '@/shared/lib/id';
+import type { Point } from '@/shared/lib/geometry';
+
+import { createDefaultSchematicSettings } from './defaults';
+import { SCHEMATIC_SCHEMA_VERSION } from './types';
+import type {
+  ComponentElement,
+  JumperElement,
+  PinElement,
+  Schematic,
+  SchematicElement,
+  SchematicSettings,
+  TextElement,
+  TraceElement,
+} from './types';
+
+const SAFE_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function positive(value: unknown, fallback: number): number {
+  return isFiniteNumber(value) && value > 0 ? value : fallback;
+}
+
+function nonNegative(value: unknown, fallback: number): number {
+  return isFiniteNumber(value) && value >= 0 ? value : fallback;
+}
+
+function finite(value: unknown, fallback: number): number {
+  return isFiniteNumber(value) ? value : fallback;
+}
+
+function readId(value: unknown, fallback?: string): string | null {
+  if (typeof value === 'string' && value.length > 0) {
+    return value;
+  }
+  return fallback && SAFE_ID_PATTERN.test(fallback) ? fallback : null;
+}
+
+function readPoint(value: unknown): Point | null {
+  if (
+    !isRecord(value) ||
+    !isFiniteNumber(value['x']) ||
+    !isFiniteNumber(value['y'])
+  ) {
+    return null;
+  }
+  return { x: value['x'], y: value['y'] };
+}
+
+export function isSafeSchematicId(value: string): boolean {
+  return SAFE_ID_PATTERN.test(value);
+}
+
+function readSettings(value: unknown): SchematicSettings {
+  const fallback = createDefaultSchematicSettings();
+  if (!isRecord(value)) {
+    return fallback;
+  }
+  return {
+    widthMm: positive(value['widthMm'], fallback.widthMm),
+    heightMm: positive(value['heightMm'], fallback.heightMm),
+    gridMm: positive(value['gridMm'], fallback.gridMm),
+    traceWidthMm: positive(value['traceWidthMm'], fallback.traceWidthMm),
+    pinDiameterMm: positive(value['pinDiameterMm'], fallback.pinDiameterMm),
+    silkWidthMm: positive(value['silkWidthMm'], fallback.silkWidthMm),
+    chamferMm: nonNegative(value['chamferMm'], fallback.chamferMm),
+    textSizeMm: positive(value['textSizeMm'], fallback.textSizeMm),
+    snapToGrid:
+      typeof value['snapToGrid'] === 'boolean'
+        ? value['snapToGrid']
+        : fallback.snapToGrid,
+  };
+}
+
+function readElements(
+  value: unknown,
+  settings: SchematicSettings,
+): SchematicElement[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const result: SchematicElement[] = [];
+  for (const candidate of value) {
+    if (!isRecord(candidate)) {
+      continue;
+    }
+    const id = readId(candidate['id']) ?? createId();
+    const kind = candidate['kind'];
+    if (kind === 'trace') {
+      const points = Array.isArray(candidate['points'])
+        ? candidate['points']
+            .map(readPoint)
+            .filter((point): point is Point => point !== null)
+        : [];
+      if (points.length >= 2) {
+        const trace: TraceElement = { kind: 'trace', id, points };
+        result.push(trace);
+      }
+    } else if (kind === 'pin') {
+      const point = readPoint(candidate);
+      if (point) {
+        const pin: PinElement = { kind: 'pin', id, x: point.x, y: point.y };
+        result.push(pin);
+      }
+    } else if (kind === 'text') {
+      const text =
+        typeof candidate['text'] === 'string' ? candidate['text'] : '';
+      const x = finite(candidate['x'], Number.NaN);
+      const y = finite(candidate['y'], Number.NaN);
+      if (text.length > 0 && Number.isFinite(x) && Number.isFinite(y)) {
+        const label: TextElement = {
+          kind: 'text',
+          id,
+          x,
+          y,
+          text,
+          sizeMm: positive(candidate['sizeMm'], settings.textSizeMm),
+          rotationDeg: finite(candidate['rotationDeg'], 0),
+        };
+        result.push(label);
+      }
+    } else if (kind === 'jumper') {
+      const from = readPoint(candidate['from']);
+      const to = readPoint(candidate['to']);
+      if (from && to) {
+        const jumper: JumperElement = { kind: 'jumper', id, from, to };
+        result.push(jumper);
+      }
+    } else if (kind === 'component') {
+      const componentId = candidate['componentId'];
+      const x = finite(candidate['x'], Number.NaN);
+      const y = finite(candidate['y'], Number.NaN);
+      if (
+        typeof componentId === 'string' &&
+        componentId.length > 0 &&
+        Number.isFinite(x) &&
+        Number.isFinite(y)
+      ) {
+        const component: ComponentElement = {
+          kind: 'component',
+          id,
+          componentId,
+          x,
+          y,
+          rotationDeg: finite(candidate['rotationDeg'], 0),
+        };
+        result.push(component);
+      }
+    }
+  }
+  return result;
+}
+
+export function parseSchematic(
+  raw: unknown,
+  options: { readonly fallbackId?: string } = {},
+): Schematic | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  if (
+    raw['schemaVersion'] !== undefined &&
+    raw['schemaVersion'] !== SCHEMATIC_SCHEMA_VERSION
+  ) {
+    return null;
+  }
+  const id = readId(raw['id'], options.fallbackId);
+  if (!id) {
+    return null;
+  }
+  const now = new Date().toISOString();
+  const settings = readSettings(raw['settings']);
+  const gcodeRaw = raw['gcode'];
+  const gcodeFallback = createDefaultGcodeSettings();
+  const gcode = isRecord(gcodeRaw)
+    ? {
+        penWidthMm: positive(gcodeRaw['penWidthMm'], gcodeFallback.penWidthMm),
+        zOffsetMm: finite(gcodeRaw['zOffsetMm'], gcodeFallback.zOffsetMm),
+        penDownZMm: finite(gcodeRaw['penDownZMm'], gcodeFallback.penDownZMm),
+        penUpZMm: finite(gcodeRaw['penUpZMm'], gcodeFallback.penUpZMm),
+        drawFeedMmMin: positive(
+          gcodeRaw['drawFeedMmMin'],
+          gcodeFallback.drawFeedMmMin,
+        ),
+        invertY:
+          typeof gcodeRaw['invertY'] === 'boolean'
+            ? gcodeRaw['invertY']
+            : gcodeFallback.invertY,
+      }
+    : gcodeFallback;
+  const createdAt =
+    typeof raw['createdAt'] === 'string' &&
+    !Number.isNaN(Date.parse(raw['createdAt']))
+      ? raw['createdAt']
+      : now;
+  const updatedAt =
+    typeof raw['updatedAt'] === 'string' &&
+    !Number.isNaN(Date.parse(raw['updatedAt']))
+      ? raw['updatedAt']
+      : createdAt;
+  return {
+    schemaVersion: SCHEMATIC_SCHEMA_VERSION,
+    id,
+    name:
+      typeof raw['name'] === 'string' && raw['name'].trim().length > 0
+        ? raw['name']
+        : 'Без названия',
+    settings,
+    gcode,
+    elements: readElements(raw['elements'], settings),
+    createdAt,
+    updatedAt,
+  };
+}

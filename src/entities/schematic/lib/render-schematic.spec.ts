@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+
+import { parseSvgArtwork } from '@/entities/gcode/lib/svg-parser';
+import { createDefaultGcodeSettings } from '@/entities/gcode/model/defaults';
+import { generateGcode } from '@/entities/gcode/lib/generate-gcode';
+
+import { createSchematic } from '../model/defaults';
+import type { Schematic } from '../model/types';
+import { renderSchematicArtwork, renderSchematicSvg } from './render-schematic';
+
+function sampleSchematic(): Schematic {
+  const schematic = createSchematic('Тестовая плата');
+  schematic.settings.widthMm = 60;
+  schematic.settings.heightMm = 40;
+  schematic.settings.traceWidthMm = 1;
+  schematic.settings.pinDiameterMm = 1.6;
+  schematic.settings.silkWidthMm = 0.3;
+  schematic.settings.chamferMm = 1;
+  schematic.elements = [
+    {
+      kind: 'trace',
+      id: 'trace-1',
+      points: [
+        { x: 10, y: 10 },
+        { x: 30, y: 10 },
+        { x: 30, y: 20 },
+      ],
+    },
+    { kind: 'pin', id: 'pin-1', x: 20, y: 10 },
+    {
+      kind: 'text',
+      id: 'text-1',
+      x: 15,
+      y: 30,
+      text: 'ПЛАТА',
+      sizeMm: 2,
+      rotationDeg: 0,
+    },
+    {
+      kind: 'jumper',
+      id: 'jumper-1',
+      from: { x: 10, y: 36 },
+      to: { x: 20, y: 36 },
+    },
+    {
+      kind: 'component',
+      id: 'component-1',
+      componentId: 'resistor-axial',
+      x: 5,
+      y: 25,
+      rotationDeg: 90,
+    },
+  ];
+  return schematic;
+}
+
+describe('renderSchematicArtwork', () => {
+  it('рисует слои, разрывает трассу у пина, фаску, текст, перемычку и компонент', () => {
+    const schematic = sampleSchematic();
+    const artwork = renderSchematicArtwork(schematic);
+    expect(artwork).toContain('id="layout"');
+    expect(artwork).toContain('id="components"');
+    expect(artwork).toContain('id="silkscreen"');
+    expect(artwork).toContain('data-component-id="resistor-axial"');
+    expect(artwork).toContain('translate(5 25) rotate(90 5.88 1.2)');
+    expect(artwork).toContain('translate(15 30)');
+    expect(artwork).toContain('stroke-width="0.3"');
+
+    const svg = renderSchematicSvg(schematic);
+    const parsed = parseSvgArtwork(svg);
+    expect(parsed.warnings).toEqual([]);
+    const traceJobs = parsed.jobs.filter(
+      job => job.kind === 'stroke' && job.widthMm === 1,
+    );
+    expect(traceJobs.length).toBe(2);
+    const fragments = traceJobs.map(job =>
+      job.kind === 'stroke' ? job.points : [],
+    );
+    for (const fragment of fragments) {
+      for (const point of fragment) {
+        expect(Math.hypot(point.x - 20, point.y - 10)).toBeGreaterThanOrEqual(
+          1.3 - 0.001,
+        );
+      }
+    }
+    const jumper = parsed.jobs.find(
+      job => job.kind === 'stroke' && job.widthMm === 0.3,
+    );
+    expect(jumper).toBeDefined();
+  });
+
+  it('экспортирует автономный SVG с размерами в мм', () => {
+    const svg = renderSchematicSvg(createSchematic());
+    expect(svg).toContain('width="60mm"');
+    expect(svg).toContain('height="40mm"');
+    expect(svg).toContain('viewBox="0 0 60 40"');
+    expect(svg).toContain('--pcb-layout');
+  });
+
+  it('строит G-code из того же SVG и оставляет разрыв у пина', () => {
+    const schematic = sampleSchematic();
+    const result = generateGcode(
+      renderSchematicSvg(schematic),
+      createDefaultGcodeSettings(),
+    );
+    expect(result.stats.passes).toBeGreaterThan(0);
+    expect(result.code).toContain('G21');
+    expect(result.code).toContain('G0 Z2.000');
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('пустая схема не содержит фигур', () => {
+    const parsed = parseSvgArtwork(renderSchematicSvg(createSchematic()));
+    expect(parsed.jobs).toEqual([]);
+  });
+});

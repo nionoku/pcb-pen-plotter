@@ -1,0 +1,462 @@
+:root {
+  color-scheme: light;
+
+  --color-bg: #f8f9fa;
+  --color-surface: #fff;
+  --color-text: #202124;
+  --color-muted: #5f6368;
+  --color-border: #dadce0;
+  --color-accent: #1a73e8;
+  --color-accent-soft: #e8f0fe;
+  --color-danger: #d93025;
+  --color-danger-soft: #fce8e6;
+  --color-success: #188038;
+  --color-success-soft: #e6f4ea;
+  --color-warning: #b06000;
+  --color-warning-soft: #fef7e0;
+  --color-orange: #e8710a;
+  --color-info: #1a73e8;
+  --color-focus: #1a73e8;
+  --pcb-board: #fff;
+  --pcb-board-border: #dadce0;
+  --pcb-grid: #eceff3;
+  --pcb-grid-major: #d7dbe0;
+  --pcb-layout: #b06000;
+  --pcb-silk: #202124;
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', roboto, 'Helvetica Neue', arial,
+    sans-serif;
+  --font-mono:
+    ui-monospace, 'SF Mono', 'Cascadia Code', 'Roboto Mono', menlo, consolas,
+    monospace;
+  --content-width: 48rem;
+  --wide-content-width: 90rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --color-bg: #202124;
+    --color-surface: #292a2d;
+    --color-text: #e8eaed;
+    --color-muted: #9aa0a6;
+    --color-border: #5f6368;
+    --color-accent: #8ab4f8;
+    --color-accent-soft: #303845;
+    --color-danger: #f28b82;
+    --color-danger-soft: #4a2a28;
+    --color-success: #81c995;
+    --color-success-soft: #25372c;
+    --color-warning: #fdd663;
+    --color-warning-soft: #3f3520;
+    --color-orange: #ffb74d;
+    --color-info: #8ab4f8;
+    --color-focus: #8ab4f8;
+    --pcb-board: #292a2d;
+    --pcb-board-border: #5f6368;
+    --pcb-grid: #34363a;
+    --pcb-grid-major: #45484d;
+    --pcb-layout: #fdd663;
+    --pcb-silk: #e8eaed;
+  }
+}
+
+html {
+  background: var(--color-bg);
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+a {
+  text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-color: currentcolor;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+.app-main {
+  flex: 1;
+  padding-block: 1.5rem 4rem;
+}
+
+@media (width >= 600px) {
+  .app-main {
+    padding-block: 2rem 4rem;
+  }
+}
+
+.page-container {
+  inline-size: min(100% - 2rem, var(--content-width));
+  margin-inline: auto;
+}
+
+.page-container--wide {
+  inline-size: min(100% - 2rem, var(--wide-content-width));
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
+}
+
+.page-header h1 {
+  font-size: clamp(1.6rem, 4vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-block-size: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  line-height: 1.1;
+  text-decoration: none;
+}
+
+.button-link:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.button-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.button-link--primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.button-link--primary:hover {
+  background: color-mix(in srgb, var(--color-accent) 88%, black);
+  color: var(--color-surface);
+}
+
+.button-link--danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.button-link--danger:hover {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.icon-button:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.icon-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-block-start: 1.25rem;
+}
+
+.form-actions button {
+  min-block-size: 2.5rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+}
+
+.form-actions button[type='submit'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.form-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.form-error {
+  margin-block-start: 0.75rem;
+  color: var(--color-danger);
+  font-size: 0.875rem;
+}
+
+.form-status {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.hint {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.notice--warning {
+  border-color: color-mix(
+    in srgb,
+    var(--color-warning) 45%,
+    var(--color-border)
+  );
+  background: var(--color-warning-soft);
+}
+
+.notice--error {
+  border-color: color-mix(
+    in srgb,
+    var(--color-danger) 45%,
+    var(--color-border)
+  );
+  background: var(--color-danger-soft);
+}
+
+.notice h2 {
+  font-size: 1rem;
+}
+
+.notice p {
+  margin-block-start: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.field__label {
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.field__input {
+  inline-size: 100%;
+  min-block-size: 2.375rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+}
+
+.field__input:focus-visible {
+  border-color: var(--color-focus);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.field__input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.field__hint {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.field__error {
+  color: var(--color-danger);
+  font-size: 0.75rem;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.checkbox input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--color-accent);
+}
+
+.dialog {
+  inline-size: min(32rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 24%);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.dialog__title {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.dialog__text {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-block-start: 1.25rem;
+}
+
+.skip-link {
+  position: absolute;
+  inset-block-start: -4rem;
+  inset-inline-start: 1rem;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.skip-link:focus {
+  inset-block-start: 1rem;
+}
+
+/* Цвета элементов макета в предпросмотрах и на холсте. */
+.pcb-layer-layout {
+  color: var(--pcb-layout);
+}
+
+.pcb-layer-silk {
+  color: var(--pcb-silk);
+}
+
+.editor-panel {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.editor-panel > h2 {
+  margin-block-end: 0.6rem;
+  font-size: 1rem;
+}
+
+.editor-panel h3 {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.editor-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-inline-size: 0;
+}

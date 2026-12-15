@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+
+import { createSchematic } from '@/entities/schematic/model/defaults';
+import type { Schematic } from '@/entities/schematic/model/types';
+
+import {
+  collectSnapTargets,
+  getElementAnchor,
+  getElementBounds,
+  hitTestElements,
+  translateElement,
+} from './element-geometry';
+
+function schematicWithElements(): Schematic {
+  const schematic = createSchematic('Тест');
+  schematic.elements = [
+    {
+      kind: 'trace',
+      id: 'trace',
+      points: [
+        { x: 10, y: 10 },
+        { x: 30, y: 10 },
+      ],
+    },
+    { kind: 'pin', id: 'pin', x: 20, y: 10 },
+    {
+      kind: 'text',
+      id: 'text',
+      x: 40,
+      y: 30,
+      text: 'ПЛАТА',
+      sizeMm: 4,
+      rotationDeg: 0,
+    },
+    {
+      kind: 'component',
+      id: 'component',
+      componentId: 'resistor-axial',
+      x: 5,
+      y: 25,
+      rotationDeg: 90,
+    },
+    {
+      kind: 'jumper',
+      id: 'jumper',
+      from: { x: 40, y: 10 },
+      to: { x: 50, y: 10 },
+    },
+  ];
+  return schematic;
+}
+
+describe('element geometry', () => {
+  it('находит текст, компонент, пин и трассу по точке', () => {
+    const schematic = schematicWithElements();
+    expect(hitTestElements(schematic, { x: 40, y: 30 }, 0.5)).toBe('text');
+    expect(hitTestElements(schematic, { x: 10.88, y: 26.2 }, 0.5)).toBe(
+      'component',
+    );
+    expect(hitTestElements(schematic, { x: 20, y: 10 }, 0.5)).toBe('pin');
+    expect(hitTestElements(schematic, { x: 10, y: 10 }, 0.5)).toBe('trace');
+    expect(hitTestElements(schematic, { x: 0, y: 0 }, 0.5)).toBeNull();
+  });
+
+  it('учитывает допуск попадания', () => {
+    const schematic = schematicWithElements();
+    expect(hitTestElements(schematic, { x: 20, y: 11.5 }, 0.1)).toBeNull();
+    expect(hitTestElements(schematic, { x: 20, y: 11.5 }, 1)).toBe('pin');
+  });
+
+  it('строит границы пина и якорь элемента', () => {
+    const schematic = schematicWithElements();
+    const pin = schematic.elements.find(element => element.kind === 'pin');
+    expect(pin).toBeDefined();
+    if (!pin) {
+      return;
+    }
+    expect(getElementBounds(pin, schematic)).toEqual({
+      minX: 19.2,
+      minY: 9.2,
+      maxX: 20.8,
+      maxY: 10.8,
+    });
+    expect(getElementAnchor(pin)).toEqual({ x: 20, y: 10 });
+  });
+
+  it('сдвигает элемент целиком', () => {
+    const schematic = schematicWithElements();
+    const jumper = schematic.elements.find(
+      element => element.kind === 'jumper',
+    );
+    expect(jumper).toBeDefined();
+    if (!jumper) {
+      return;
+    }
+    const moved = translateElement(jumper, 5, -5);
+    expect(moved.kind).toBe('jumper');
+    if (moved.kind === 'jumper') {
+      expect(moved.from).toEqual({ x: 45, y: 5 });
+      expect(moved.to).toEqual({ x: 55, y: 5 });
+      expect(getElementAnchor(moved)).toEqual({ x: 45, y: 5 });
+    }
+  });
+
+  it('собирает цели привязки из концов трасс и перемычек', () => {
+    const targets = collectSnapTargets(schematicWithElements());
+    expect(targets).toEqual([
+      { x: 10, y: 10 },
+      { x: 30, y: 10 },
+      { x: 40, y: 10 },
+      { x: 50, y: 10 },
+    ]);
+  });
+});
