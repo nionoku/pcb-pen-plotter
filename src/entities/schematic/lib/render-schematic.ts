@@ -7,6 +7,7 @@ import { getComponent } from '@/entities/component/model/registry';
 import { splitComponentSvgLayers } from '@/entities/component/lib/layer-svg';
 import { projectComponentPins } from '@/entities/component/lib/pin-projection';
 import type { ComponentDefinition } from '@/entities/component/model/types';
+import { elementColorValue } from '@/entities/schematic/model/element-colors';
 import {
   LAYOUT_LAYER_CLASS,
   SILK_LAYER_CLASS,
@@ -61,8 +62,8 @@ function pathData(points: readonly Point[], closed = false): string {
   return commands.join(' ');
 }
 
-function traceStrokeMarkup(d: string, widthMm: number): string {
-  return `<path class="${LAYOUT_LAYER_CLASS}" fill="none" stroke="currentColor" stroke-width="${formatSvgNumber(widthMm)}" stroke-linecap="butt" stroke-linejoin="round" d="${d}"/>`;
+function traceStrokeMarkup(d: string, widthMm: number, color?: string): string {
+  return `<path class="${LAYOUT_LAYER_CLASS}" fill="none" stroke="${color ?? 'currentColor'}" stroke-width="${formatSvgNumber(widthMm)}" stroke-linecap="butt" stroke-linejoin="round" d="${d}"/>`;
 }
 
 function renderTrace(
@@ -79,18 +80,19 @@ function renderTrace(
     return '';
   }
   const widthMm = getTraceWidthMm(trace, settings);
+  const color = elementColorValue(trace.color);
   const fragments = clipPolylineByCircles(chamfered, clipCircles);
   const parts = fragments
     .filter(fragment => fragment.length >= 2)
-    .map(fragment => traceStrokeMarkup(pathData(fragment), widthMm));
+    .map(fragment => traceStrokeMarkup(pathData(fragment), widthMm, color));
   const first = chamfered[0];
   const last = chamfered[chamfered.length - 1];
   if (first && isFreeTracePoint(first, clipCircles)) {
-    parts.push(layoutDiscMarkup(first.x, first.y, widthMm));
+    parts.push(layoutDiscMarkup(first.x, first.y, widthMm, color));
   }
   if (last && (!first || !samePoint(first, last))) {
     if (isFreeTracePoint(last, clipCircles)) {
-      parts.push(layoutDiscMarkup(last.x, last.y, widthMm));
+      parts.push(layoutDiscMarkup(last.x, last.y, widthMm, color));
     }
   }
   return parts.join('\n');
@@ -103,6 +105,7 @@ function renderPin(pin: PinElement, settings: SchematicSettings): string {
     pin.y,
     geometry.outerDiameterMm,
     geometry.holeDiameterMm,
+    elementColorValue(pin.color),
   );
 }
 
@@ -126,7 +129,12 @@ function renderText(element: TextElement, settings: SchematicSettings): string {
 }
 
 function renderDot(element: DotElement, settings: SchematicSettings): string {
-  return layoutDiscMarkup(element.x, element.y, settings.traceWidthMm);
+  return layoutDiscMarkup(
+    element.x,
+    element.y,
+    settings.traceWidthMm,
+    elementColorValue(element.color),
+  );
 }
 
 function renderJumper(

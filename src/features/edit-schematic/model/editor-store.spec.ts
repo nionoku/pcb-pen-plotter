@@ -440,3 +440,48 @@ describe('editor store connections', () => {
     expect(trace?.points[trace.points.length - 1]).toEqual({ x: 22, y: 11 });
   });
 });
+
+describe('editor store routing check', () => {
+  it('выполняет проверку по запросу и сбрасывает результат при изменении', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Проверка');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.addElement({ kind: 'pin', id: 'a', x: 0, y: 5 });
+    editor.addElement({ kind: 'pin', id: 'b', x: 10, y: 5 });
+    editor.addElement({ kind: 'pin', id: 'c', x: 5, y: 0 });
+    editor.addElement({ kind: 'pin', id: 'd', x: 5, y: 10 });
+    editor.addElement({
+      kind: 'trace',
+      id: 'horizontal',
+      points: [
+        { x: 0, y: 5 },
+        { x: 10, y: 5 },
+      ],
+    });
+    editor.addElement({
+      kind: 'trace',
+      id: 'vertical',
+      points: [
+        { x: 5, y: 0 },
+        { x: 5, y: 10 },
+      ],
+    });
+
+    expect(editor.routingChecked).toBe(false);
+    editor.checkRouting();
+    expect(editor.routingChecked).toBe(true);
+    expect(editor.routingIssues).toHaveLength(1);
+    expect([...editor.routingIssueTraceIds].sort()).toEqual([
+      'horizontal',
+      'vertical',
+    ]);
+
+    editor.replaceElement({ kind: 'pin', id: 'a', x: 0, y: 6 });
+    expect(editor.routingChecked).toBe(false);
+    expect(editor.routingIssues).toEqual([]);
+    expect(editor.routingIssueTraceIds.size).toBe(0);
+  });
+});

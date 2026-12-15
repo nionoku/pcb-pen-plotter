@@ -11,6 +11,8 @@ import type { Point } from '@/shared/lib/geometry';
 
 import { createDefaultSchematicSettings } from './defaults';
 import { SCHEMATIC_SCHEMA_VERSION } from './types';
+import { isElementColor } from './element-colors';
+import type { ElementColor } from './element-colors';
 import type {
   ComponentElement,
   DotElement,
@@ -179,6 +181,10 @@ function readSettings(value: unknown): SchematicSettings {
   };
 }
 
+function readElementColor(value: unknown): ElementColor | undefined {
+  return isElementColor(value) ? value : undefined;
+}
+
 function readElements(
   value: unknown,
   settings: SchematicSettings,
@@ -203,6 +209,10 @@ function readElements(
         const trace: TraceElement = { kind: 'trace', id, points };
         if (isFiniteNumber(candidate['widthMm']) && candidate['widthMm'] > 0) {
           trace.widthMm = candidate['widthMm'];
+        }
+        const color = readElementColor(candidate['color']);
+        if (color) {
+          trace.color = color;
         }
         const cornerChamfers = readCornerChamfers(
           candidate['cornerChamfers'],
@@ -237,12 +247,20 @@ function readElements(
         ) {
           pin.outlineWidthMm = candidate['outlineWidthMm'];
         }
+        const color = readElementColor(candidate['color']);
+        if (color) {
+          pin.color = color;
+        }
         result.push(pin);
       }
     } else if (kind === 'dot') {
       const point = readPoint(candidate);
       if (point) {
         const dot: DotElement = { kind: 'dot', id, x: point.x, y: point.y };
+        const color = readElementColor(candidate['color']);
+        if (color) {
+          dot.color = color;
+        }
         result.push(dot);
       }
     } else if (kind === 'text') {

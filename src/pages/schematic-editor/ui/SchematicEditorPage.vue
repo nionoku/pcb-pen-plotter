@@ -96,6 +96,29 @@
           <button
             type="button"
             class="button-link"
+            @click="editor.checkRouting()"
+          >
+            <AppIcon
+              name="check"
+              :size="17"
+            />
+            {{ t('editor.checkRouting') }}
+          </button>
+          <span
+            v-if="routingMessage"
+            class="editor-page__routing-status"
+            :class="{
+              'editor-page__routing-status--error':
+                editor.routingIssues.length > 0,
+            }"
+            role="status"
+            aria-live="polite"
+          >
+            {{ routingMessage }}
+          </span>
+          <button
+            type="button"
+            class="button-link"
             @click="downloadSvg"
           >
             <AppIcon
@@ -185,6 +208,15 @@ const schematic = computed(() => {
 const gcodeRoute = computed(() =>
   schematic.value ? schematicGcodeRoute(schematic.value.id) : listRoute,
 );
+
+const routingMessage = computed(() => {
+  if (!editor.routingChecked) {
+    return '';
+  }
+  return editor.routingIssues.length > 0
+    ? t('editor.routingIssues', { count: editor.routingIssues.length })
+    : t('editor.routingOk');
+});
 
 watch(
   id,
@@ -316,6 +348,15 @@ onBeforeUnmount(() => {
 
 .editor-page__state {
   color: var(--color-muted);
+}
+
+.editor-page__routing-status {
+  color: var(--color-success);
+  font-size: 0.8125rem;
+}
+
+.editor-page__routing-status--error {
+  color: var(--color-orange);
 }
 
 .editor-page__header {

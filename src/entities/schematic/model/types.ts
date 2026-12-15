@@ -3,6 +3,7 @@
  */
 
 import type { GcodeSettings } from '@/entities/gcode/model/types';
+import type { ElementColor } from './element-colors';
 import type { Point } from '@/shared/lib/geometry';
 
 export type { Point };
@@ -37,6 +38,8 @@ export interface TraceElement {
   endAttachment?: TraceEndpointAttachment;
   /** Индивидуальная ширина линии; если не задана — из настроек схемы. */
   widthMm?: number;
+  /** Индивидуальный цвет линии; если не задан — цвет слоя макета. */
+  color?: ElementColor;
   /** Состояние для переключения обычного и зеркального выравнивания. */
   alignment?: TraceAlignment;
 }
@@ -48,6 +51,8 @@ export interface PinElement {
   y: number;
   /** Индивидуальная толщина кольца площадки; если не задана — из настроек схемы. */
   outlineWidthMm?: number;
+  /** Индивидуальный цвет площадки; если не задан — цвет слоя макета. */
+  color?: ElementColor;
 }
 
 /**
@@ -59,6 +64,8 @@ export interface DotElement {
   id: string;
   x: number;
   y: number;
+  /** Индивидуальный цвет точки; если не задан — цвет слоя макета. */
+  color?: ElementColor;
 }
 
 export interface TextElement {

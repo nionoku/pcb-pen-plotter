@@ -133,6 +133,40 @@ describe('renderSchematicArtwork', () => {
     expect(widths).toEqual([0.3, 0.6]);
   });
 
+  it('применяет индивидуальные цвета элементов', () => {
+    const schematic = createSchematic('Цвета');
+    schematic.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points: [
+          { x: 0, y: 0 },
+          { x: 10, y: 0 },
+        ],
+        color: 'red',
+      },
+      {
+        kind: 'pin',
+        id: 'pin',
+        x: 20,
+        y: 10,
+        color: 'black',
+      },
+      {
+        kind: 'dot',
+        id: 'dot',
+        x: 30,
+        y: 10,
+        color: 'blue',
+      },
+    ];
+    const artwork = renderSchematicArtwork(schematic);
+    expect(artwork).toContain('stroke="#f28b82"');
+    expect(artwork).toContain('fill="#f28b82"');
+    expect(artwork).toContain('stroke="#757570"');
+    expect(artwork).toContain('fill="#a3c9e9"');
+  });
+
   it('рисует индивидуальную ширину линии', () => {
     const schematic = createSchematic('Индивидуальная ширина');
     schematic.settings.traceWidthMm = 1;

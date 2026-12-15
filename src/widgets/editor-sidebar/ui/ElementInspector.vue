@@ -103,6 +103,12 @@
         />
       </div>
 
+      <ElementColorPicker
+        v-if="isColorable"
+        :model-value="colorValue"
+        @update:model-value="onColorChange"
+      />
+
       <div class="element-inspector__actions">
         <button
           v-if="isRotatable"
@@ -161,6 +167,7 @@ import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getComponent } from '@/entities/component/model/registry';
+import type { ElementColor } from '@/entities/schematic/model/element-colors';
 import { localizedComponentName } from '@/entities/component/lib/localized-component';
 import {
   getDefaultPinOutlineWidthMm,
@@ -179,6 +186,7 @@ import {
   translateElement,
 } from '@/features/edit-schematic/model/element-geometry';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
+import ElementColorPicker from './ElementColorPicker.vue';
 import NumberField from '@/shared/ui/NumberField/NumberField.vue';
 
 const { t } = useI18n();
@@ -206,6 +214,22 @@ const kindHeading = computed(() => {
     });
   }
   return t(`editor.inspector.kinds.${element.kind}`);
+});
+const isColorable = computed(() => {
+  const kind = selected.value?.kind;
+  return kind === 'trace' || kind === 'pin' || kind === 'dot';
+});
+const colorValue = computed(() => {
+  const element = selected.value;
+  if (
+    !element ||
+    (element.kind !== 'trace' &&
+      element.kind !== 'pin' &&
+      element.kind !== 'dot')
+  ) {
+    return undefined;
+  }
+  return element.color;
 });
 const isRotatable = computed(
   () => selected.value?.kind === 'component' || selected.value?.kind === 'text',
@@ -333,6 +357,26 @@ function onRotationChange(value: number): void {
   if (element?.kind === 'text' || element?.kind === 'component') {
     editor.setSelectedRotation(value);
   }
+}
+
+function onColorChange(color: ElementColor | undefined): void {
+  const element = selected.value;
+  if (
+    !element ||
+    (element.kind !== 'trace' &&
+      element.kind !== 'pin' &&
+      element.kind !== 'dot') ||
+    element.color === color
+  ) {
+    return;
+  }
+  const updated = { ...element };
+  if (color === undefined) {
+    delete updated.color;
+  } else {
+    updated.color = color;
+  }
+  editor.replaceElement(updated);
 }
 </script>
 

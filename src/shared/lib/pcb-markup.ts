@@ -37,6 +37,7 @@ function strokeCircle(
   cy: number,
   radius: number,
   strokeWidth: number,
+  color?: string,
 ): string {
   return `<circle ${attributes({
     class: LAYOUT_LAYER_CLASS,
@@ -44,7 +45,7 @@ function strokeCircle(
     cy,
     r: radius,
     fill: 'none',
-    stroke: 'currentColor',
+    stroke: color ?? 'currentColor',
     'stroke-width': strokeWidth,
   })}/>`;
 }
@@ -54,6 +55,7 @@ export function layoutDiscMarkup(
   cx: number,
   cy: number,
   diameterMm: number,
+  color?: string,
 ): string {
   if (!(diameterMm > 0)) {
     throw new RangeError('Диаметр диска должен быть положительным.');
@@ -63,7 +65,7 @@ export function layoutDiscMarkup(
     cx,
     cy,
     r: diameterMm / 2,
-    fill: 'currentColor',
+    fill: color ?? 'currentColor',
     stroke: 'none',
   })}/>`;
 }
@@ -74,19 +76,20 @@ export function padRingMarkup(
   cy: number,
   outerDiameterMm: number,
   holeDiameterMm: number,
+  color?: string,
 ): string {
   if (!(outerDiameterMm > 0)) {
     throw new RangeError('Диаметр площадки должен быть положительным.');
   }
   if (holeDiameterMm <= 0) {
-    return layoutDiscMarkup(cx, cy, outerDiameterMm);
+    return layoutDiscMarkup(cx, cy, outerDiameterMm, color);
   }
   if (holeDiameterMm >= outerDiameterMm) {
     throw new RangeError('Отверстие должно быть меньше диаметра площадки.');
   }
   const ringWidth = (outerDiameterMm - holeDiameterMm) / 2;
   const centerlineRadius = (outerDiameterMm + holeDiameterMm) / 4;
-  return strokeCircle(cx, cy, centerlineRadius, ringWidth);
+  return strokeCircle(cx, cy, centerlineRadius, ringWidth, color);
 }
 
 export function silkRectMarkup(

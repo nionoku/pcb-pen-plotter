@@ -83,6 +83,53 @@ describe('parseSchematic', () => {
     });
   });
 
+  it('сохраняет цвета трассы, пина и точки', () => {
+    const raw = createSchematic('Цвета');
+    raw.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points,
+        color: 'red',
+      },
+      {
+        kind: 'pin',
+        id: 'pin',
+        x: 3,
+        y: 4,
+        color: 'black',
+      },
+      {
+        kind: 'dot',
+        id: 'dot',
+        x: 1,
+        y: 2,
+        color: 'blue',
+      },
+    ];
+    const parsed = parseSchematic(raw);
+    expect(parsed?.elements).toMatchObject([
+      { kind: 'trace', color: 'red' },
+      { kind: 'pin', color: 'black' },
+      { kind: 'dot', color: 'blue' },
+    ]);
+  });
+
+  it('отбрасывает неизвестный цвет', () => {
+    const raw = createSchematic('Цвета');
+    raw.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points,
+        color: 'pink',
+      } as never,
+    ];
+    const parsed = parseSchematic(raw);
+    const trace = parsed?.elements[0];
+    expect(trace?.kind === 'trace' ? trace.color : undefined).toBeUndefined();
+  });
+
   it('сохраняет точку-цель', () => {
     const raw = createSchematic('Точка');
     raw.elements = [{ kind: 'dot', id: 'dot', x: 1.5, y: 2.5 }];

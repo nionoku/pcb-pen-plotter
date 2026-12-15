@@ -9,6 +9,8 @@ import { projectComponentPins } from '@/entities/component/lib/pin-projection';
 import { getComponent } from '@/entities/component/model/registry';
 import { useSchematicsStore } from '@/entities/schematic/model/store';
 import { toggleTraceAlignment } from '@/entities/schematic/model/trace-align';
+import { validateTraceRouting } from '@/entities/schematic/model/trace-routing';
+import type { TraceRoutingIssue } from '@/entities/schematic/model/trace-routing';
 import { simplifyTrace } from '@/entities/schematic/model/trace-attachments';
 import {
   collectPinTargets,
@@ -57,6 +59,20 @@ export const useEditorStore = defineStore('schematic-editor', () => {
   const selectedId = ref<string | null>(null);
   const undoStack = ref<SchematicElement[][]>([]);
   const redoStack = ref<SchematicElement[][]>([]);
+  const routingIssues = ref<TraceRoutingIssue[]>([]);
+  const routingChecked = ref(false);
+  const routingIssueTraceIds = computed(() => {
+    const ids = new Set<string>();
+    for (const issue of routingIssues.value) {
+      if (issue.kind === 'crossing') {
+        ids.add(issue.traceIds[0]);
+        ids.add(issue.traceIds[1]);
+      } else {
+        ids.add(issue.traceId);
+      }
+    }
+    return ids;
+  });
 
   const activeSchematic = computed<Schematic | null>(() => {
     const id = activeSchematicId.value;
@@ -76,7 +92,13 @@ export const useEditorStore = defineStore('schematic-editor', () => {
   const canUndo = computed(() => undoStack.value.length > 0);
   const canRedo = computed(() => redoStack.value.length > 0);
 
+  function clearRoutingCheck(): void {
+    routingIssues.value = [];
+    routingChecked.value = false;
+  }
+
   function clearTransientState(): void {
+    clearRoutingCheck();
     tool.value = 'select';
     armedComponentId.value = null;
     selectedId.value = null;
@@ -94,6 +116,12 @@ export const useEditorStore = defineStore('schematic-editor', () => {
   function reset(): void {
     activeSchematicId.value = null;
     clearTransientState();
+  }
+
+  function checkRouting(): void {
+    const current = activeSchematic.value;
+    routingIssues.value = current ? validateTraceRouting(current) : [];
+    routingChecked.value = true;
   }
 
   function setTool(next: EditorTool): void {
@@ -158,6 +186,7 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     schematicsStore.applyChange(id, doc => {
       doc.elements = next;
     });
+    clearRoutingCheck();
     pushUndo(before);
     ensureSelection(next);
   }
@@ -172,6 +201,7 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     schematicsStore.applyChange(id, doc => {
       doc.elements = mutator(doc.elements);
     });
+    clearRoutingCheck();
   }
 
   function beginInteraction(): SchematicElement[] {
@@ -345,6 +375,7 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     schematicsStore.applyChange(id, doc => {
       Object.assign(doc.settings, patch);
     });
+    clearRoutingCheck();
   }
 
   function undo(): void {
@@ -358,6 +389,7 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     schematicsStore.applyChange(id, doc => {
       doc.elements = previous;
     });
+    clearRoutingCheck();
     ensureSelection(previous);
   }
 
@@ -372,6 +404,7 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     schematicsStore.applyChange(id, doc => {
       doc.elements = next;
     });
+    clearRoutingCheck();
     ensureSelection(next);
   }
 
@@ -386,6 +419,9 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     redoStack,
     canUndo,
     canRedo,
+    routingIssues,
+    routingChecked,
+    routingIssueTraceIds,
     activate,
     reset,
     setTool,
@@ -408,6 +444,8 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     alignSelectedTrace,
     setSelectedRotation,
     updateSettings,
+    checkRouting,
+    clearRoutingCheck,
     undo,
     redo,
   };

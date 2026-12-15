@@ -21,7 +21,7 @@ import type {
   TraceEndpointAttachment,
 } from './types';
 
-const CONNECTION_TOLERANCE_MM = 0.01;
+export const CONNECTION_TOLERANCE_MM = 0.01;
 
 export interface PinTarget {
   readonly attachment: TraceEndpointAttachment;
@@ -444,6 +444,9 @@ export function connectTraceToTargets(
     };
     if (simplified.widthMm !== undefined) {
       piece.widthMm = simplified.widthMm;
+    }
+    if (simplified.color !== undefined) {
+      piece.color = simplified.color;
     }
     if (simplified.cornerChamfers) {
       piece.cornerChamfers = augmented

@@ -114,6 +114,26 @@
           v-html="artwork"
         />
 
+        <g
+          v-if="invalidTracePaths.length > 0"
+          class="canvas__invalid-traces"
+          aria-hidden="true"
+        >
+          <path
+            v-for="trace in invalidTracePaths"
+            :key="trace.id"
+            class="canvas__invalid-trace"
+            :d="trace.d"
+            fill="none"
+            stroke="var(--color-danger)"
+            :stroke-width="trace.width"
+            :stroke-dasharray="trace.dashArray"
+            stroke-linecap="butt"
+            stroke-linejoin="round"
+            pointer-events="none"
+          />
+        </g>
+
         <g class="canvas__overlay">
           <rect
             v-if="selectionRect"
@@ -367,10 +387,12 @@ import { getComponentOriginForPin } from '@/entities/component/lib/pin-projectio
 import { getComponent } from '@/entities/component/model/registry';
 import type { ComponentDefinition } from '@/entities/component/model/types';
 import { renderSchematicArtwork } from '@/entities/schematic/lib/render-schematic';
+import { getTraceWidthMm } from '@/entities/schematic/model/element-dimensions';
 import { detachTraceAttachments } from '@/entities/schematic/model/trace-attachments';
 import { findNearestVisibleTracePoint } from '@/entities/schematic/model/trace-connections';
 import {
   chamferFromPointer,
+  chamferPolyline,
   createJumperLinePoints,
   getTraceCornerHandles,
 } from '@/entities/schematic/model/trace-geometry';
@@ -583,6 +605,40 @@ const cornerHandleRadius = computed(() => 4 / viewState.scale);
 const activeTracePath = computed(() => {
   const points = activeTrace.value;
   return points && points.length >= 2 ? pointsToPath(points) : '';
+});
+
+const invalidTracePaths = computed(() => {
+  const current = schematic.value;
+  if (
+    !current ||
+    !editor.routingChecked ||
+    editor.routingIssueTraceIds.size === 0
+  ) {
+    return [];
+  }
+  const ids = editor.routingIssueTraceIds;
+  return current.elements
+    .filter(
+      (element): element is TraceElement =>
+        element.kind === 'trace' && ids.has(element.id),
+    )
+    .map(element => {
+      const points = chamferPolyline(
+        element.points,
+        current.settings.chamferMm,
+        element.cornerChamfers,
+      );
+      const width = getTraceWidthMm(element, current.settings);
+      const dash = Math.max(1.2, width * 1.5);
+      const gap = Math.max(0.8, width);
+      return {
+        id: element.id,
+        d: points.length >= 2 ? pointsToPath(points) : '',
+        width,
+        dashArray: `${dash} ${gap}`,
+      };
+    })
+    .filter(item => item.d.length > 0);
 });
 
 const pendingTrace = computed(() => {

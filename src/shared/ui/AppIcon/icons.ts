@@ -31,7 +31,8 @@ export type IconName =
   | 'check'
   | 'alert'
   | 'more'
-  | 'install';
+  | 'install'
+  | 'chevron-down';
 
 /**
  * Заполненные круглые точки для иконок, которым нужен такой вид.
@@ -95,6 +96,7 @@ export const ICON_PATHS: Record<IconName, string[]> = {
   check: ['M5 12l4 4L19 6'],
   alert: ['M12 4l9 16H3L12 4Z', 'M12 10v4', 'M12 17h.01'],
   more: [],
+  'chevron-down': ['M6 9l6 6 6-6'],
   install: [
     'M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z',
     'M12 7v7',
