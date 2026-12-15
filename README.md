@@ -8,7 +8,7 @@ can be exported as standalone SVG or plotter-ready G-code.
 
 ## ✨ What It Does
 
-- 📐 Draw board layouts in millimeters on a snapping grid.
+- 📐 Draw board layouts on a snapping grid; board width and height are set in cells and converted to millimeters.
 - 🧵 Add traces at any angle, pins, target dots, silkscreen text and jumpers.
 - 🧩 Place components from an extensible local library by click or drag.
 - 🖊️ Edit global and per-element widths, chamfer corners, align traces and keep

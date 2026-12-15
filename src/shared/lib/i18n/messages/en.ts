@@ -207,8 +207,9 @@ export default {
     },
     settings: {
       board: 'Board',
-      width: 'Board width, mm',
-      height: 'Board height, mm',
+      width: 'Width, cells',
+      height: 'Height, cells',
+      cellsHint: '= {value} mm',
       grid: 'Grid step, mm',
       snap: 'Snap to grid',
       elements: 'Elements',

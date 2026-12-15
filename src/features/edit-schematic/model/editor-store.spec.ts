@@ -58,6 +58,7 @@ describe('editor store component rotation', () => {
     const created = await schematics.createNewSchematic('Поворот');
     const editor = useEditorStore();
     editor.activate(created.id);
+    editor.updateSettings({ gridMm: 2.54 });
     editor.addElement({
       kind: 'component',
       id: 'component',
@@ -358,6 +359,7 @@ describe('editor store connections', () => {
     const created = await schematics.createNewSchematic('Поворот привязки');
     const editor = useEditorStore();
     editor.activate(created.id);
+    editor.updateSettings({ gridMm: 2.54 });
     editor.addConnectedTrace({
       kind: 'trace',
       id: 'trace',
@@ -405,6 +407,7 @@ describe('editor store connections', () => {
     const created = await schematics.createNewSchematic('Компонент');
     const editor = useEditorStore();
     editor.activate(created.id);
+    editor.updateSettings({ gridMm: 2.54 });
     editor.addConnectedTrace({
       kind: 'trace',
       id: 'trace',
@@ -495,6 +498,7 @@ describe('editor store centering', () => {
     const created = await schematics.createNewSchematic('Центр');
     const editor = useEditorStore();
     editor.activate(created.id);
+    editor.updateSettings({ widthMm: 60, heightMm: 40 });
     editor.addElement({
       kind: 'trace',
       id: 'trace',

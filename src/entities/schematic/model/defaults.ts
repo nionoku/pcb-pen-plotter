@@ -6,13 +6,21 @@ import { createDefaultGcodeSettings } from '@/entities/gcode/model/defaults';
 import { translate } from '@/shared/lib/i18n';
 import { createId } from '@/shared/lib/id';
 
+import { boardSizeFromCells } from './board-dimensions';
 import { SCHEMATIC_SCHEMA_VERSION } from './types';
 import type { Schematic, SchematicSettings } from './types';
 
+const DEFAULT_BOARD_WIDTH_CELLS = 50;
+const DEFAULT_BOARD_HEIGHT_CELLS = 40;
+const DEFAULT_GRID_MM = 1.27;
+
 export const DEFAULT_SCHEMATIC_SETTINGS: Readonly<SchematicSettings> = {
-  widthMm: 60,
-  heightMm: 40,
-  gridMm: 2.54,
+  ...boardSizeFromCells(
+    DEFAULT_BOARD_WIDTH_CELLS,
+    DEFAULT_BOARD_HEIGHT_CELLS,
+    DEFAULT_GRID_MM,
+  ),
+  gridMm: DEFAULT_GRID_MM,
   traceWidthMm: 1,
   pinDiameterMm: 1.6,
   silkWidthMm: 0.3,

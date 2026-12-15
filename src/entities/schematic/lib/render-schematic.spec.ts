@@ -401,9 +401,9 @@ describe('renderSchematicArtwork', () => {
 
   it('экспортирует автономный SVG с размерами в мм', () => {
     const svg = renderSchematicSvg(createSchematic());
-    expect(svg).toContain('width="60mm"');
-    expect(svg).toContain('height="40mm"');
-    expect(svg).toContain('viewBox="0 0 60 40"');
+    expect(svg).toContain('width="63.5mm"');
+    expect(svg).toContain('height="50.8mm"');
+    expect(svg).toContain('viewBox="0 0 63.5 50.8"');
     expect(svg).toContain('--pcb-layout');
   });
 

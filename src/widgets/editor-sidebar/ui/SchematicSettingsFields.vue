@@ -3,31 +3,33 @@
     <fieldset class="settings-fieldset">
       <legend>{{ t('editor.settings.board') }}</legend>
       <NumberField
-        :model-value="settings.widthMm"
-        :label="t('editor.settings.width')"
-        :min="1"
-        :max="1000"
-        :step="1"
-        :precision="MM_PRECISION"
-        @update:model-value="update({ widthMm: $event })"
-      />
-      <NumberField
-        :model-value="settings.heightMm"
-        :label="t('editor.settings.height')"
-        :min="1"
-        :max="1000"
-        :step="1"
-        :precision="MM_PRECISION"
-        @update:model-value="update({ heightMm: $event })"
-      />
-      <NumberField
         :model-value="settings.gridMm"
         :label="t('editor.settings.grid')"
         :min="0.1"
         :max="50"
         :step="0.01"
         :precision="MM_PRECISION"
-        @update:model-value="update({ gridMm: $event })"
+        @update:model-value="onGridChange"
+      />
+      <NumberField
+        :model-value="widthCells"
+        :label="t('editor.settings.width')"
+        :min="1"
+        :max="1000"
+        :step="1"
+        :precision="CELL_COUNT_PRECISION"
+        :hint="widthHint"
+        @update:model-value="onWidthCellsChange"
+      />
+      <NumberField
+        :model-value="heightCells"
+        :label="t('editor.settings.height')"
+        :min="1"
+        :max="1000"
+        :step="1"
+        :precision="CELL_COUNT_PRECISION"
+        :hint="heightHint"
+        @update:model-value="onHeightCellsChange"
       />
       <label
         class="checkbox"
@@ -83,18 +85,23 @@
  * @fileoverview Поля параметров платы и элементов.
  */
 
-import { useId } from 'vue';
+import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import {
+  CELL_COUNT_PRECISION,
+  getBoardCellDimensions,
+  rescaleBoardToGrid,
+} from '@/entities/schematic/model/board-dimensions';
 import type { SchematicSettings } from '@/entities/schematic/model/types';
-import { MM_PRECISION } from '@/shared/lib/geometry';
+import { MM_PRECISION, roundNumber } from '@/shared/lib/geometry';
 import NumberField from '@/shared/ui/NumberField/NumberField.vue';
 
 interface SchematicSettingsFieldsProps {
   settings: SchematicSettings;
 }
 
-defineProps<SchematicSettingsFieldsProps>();
+const props = defineProps<SchematicSettingsFieldsProps>();
 
 const { t } = useI18n();
 
@@ -103,9 +110,37 @@ const emit = defineEmits<{
 }>();
 
 const snapId = `editor-snap-${useId()}`;
+const widthCells = computed(
+  () => getBoardCellDimensions(props.settings).widthCells,
+);
+const heightCells = computed(
+  () => getBoardCellDimensions(props.settings).heightCells,
+);
+const widthHint = computed(() =>
+  t('editor.settings.cellsHint', {
+    value: roundNumber(props.settings.widthMm, MM_PRECISION),
+  }),
+);
+const heightHint = computed(() =>
+  t('editor.settings.cellsHint', {
+    value: roundNumber(props.settings.heightMm, MM_PRECISION),
+  }),
+);
 
 function update(patch: Partial<SchematicSettings>): void {
   emit('update:settings', patch);
+}
+
+function onWidthCellsChange(cells: number): void {
+  update({ widthMm: cells * props.settings.gridMm });
+}
+
+function onHeightCellsChange(cells: number): void {
+  update({ heightMm: cells * props.settings.gridMm });
+}
+
+function onGridChange(gridMm: number): void {
+  update(rescaleBoardToGrid(props.settings, gridMm));
 }
 
 function onSnapChange(event: Event): void {

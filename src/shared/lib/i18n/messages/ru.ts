@@ -207,8 +207,9 @@ export default {
     },
     settings: {
       board: 'Плата',
-      width: 'Ширина платы, мм',
-      height: 'Высота платы, мм',
+      width: 'Ширина, ячеек',
+      height: 'Высота, ячеек',
+      cellsHint: '= {value} мм',
       grid: 'Шаг сетки, мм',
       snap: 'Привязка к сетке',
       elements: 'Элементы',

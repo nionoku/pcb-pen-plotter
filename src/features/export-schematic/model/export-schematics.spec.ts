@@ -19,7 +19,7 @@ describe('buildSchematicsArchive', () => {
     const firstSvg = new TextDecoder().decode(files['Первая.svg']);
     const secondSvg = new TextDecoder().decode(files['Вторая.svg']);
     expect(firstSvg).toContain('<svg');
-    expect(firstSvg).toContain('width="60mm"');
+    expect(firstSvg).toContain('width="63.5mm"');
     expect(secondSvg).toContain('<circle');
   });
 
