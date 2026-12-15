@@ -97,6 +97,42 @@ describe('renderSchematicArtwork', () => {
     expect(jumper).toBeDefined();
   });
 
+  it('масштабирует толщину штриха надписи вместе с размером', () => {
+    const schematic = createSchematic('Размер текста');
+    schematic.settings.silkWidthMm = 0.3;
+    schematic.settings.textSizeMm = 2;
+    schematic.elements = [
+      {
+        kind: 'text',
+        id: 'text-small',
+        x: 10,
+        y: 10,
+        text: 'А',
+        sizeMm: 2,
+        rotationDeg: 0,
+      },
+      {
+        kind: 'text',
+        id: 'text-large',
+        x: 30,
+        y: 10,
+        text: 'Б',
+        sizeMm: 4,
+        rotationDeg: 0,
+      },
+    ];
+    const parsed = parseSvgArtwork(renderSchematicSvg(schematic));
+    expect(parsed.warnings).toEqual([]);
+    const widths = [
+      ...new Set(
+        parsed.jobs
+          .filter(job => job.kind === 'stroke')
+          .map(job => job.widthMm),
+      ),
+    ].sort((first, second) => first - second);
+    expect(widths).toEqual([0.3, 0.6]);
+  });
+
   it('рисует индивидуальную ширину линии', () => {
     const schematic = createSchematic('Индивидуальная ширина');
     schematic.settings.traceWidthMm = 1;

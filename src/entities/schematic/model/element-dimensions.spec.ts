@@ -4,9 +4,10 @@ import { createDefaultSchematicSettings } from './defaults';
 import {
   getDefaultPinOutlineWidthMm,
   getPinPadGeometry,
+  getTextStrokeWidthMm,
   getTraceWidthMm,
 } from './element-dimensions';
-import type { PinElement, TraceElement } from './types';
+import type { PinElement, TextElement, TraceElement } from './types';
 
 const settings = createDefaultSchematicSettings();
 const pin: PinElement = { kind: 'pin', id: 'pin', x: 0, y: 0 };
@@ -18,6 +19,15 @@ const trace: TraceElement = {
     { x: 10, y: 0 },
   ],
 };
+const text: TextElement = {
+  kind: 'text',
+  id: 'text',
+  x: 0,
+  y: 0,
+  text: 'ПЛАТА',
+  sizeMm: 2,
+  rotationDeg: 0,
+};
 
 describe('element dimensions', () => {
   it('использует общую ширину линии по умолчанию', () => {
@@ -26,6 +36,25 @@ describe('element dimensions', () => {
 
   it('использует индивидуальную ширину линии', () => {
     expect(getTraceWidthMm({ ...trace, widthMm: 2.4 }, settings)).toBe(2.4);
+  });
+
+  it('масштабирует толщину штриха надписи вместе с размером', () => {
+    expect(getTextStrokeWidthMm(text, settings)).toBeCloseTo(0.3);
+    expect(getTextStrokeWidthMm({ ...text, sizeMm: 4 }, settings)).toBeCloseTo(
+      0.6,
+    );
+    expect(getTextStrokeWidthMm({ ...text, sizeMm: 1 }, settings)).toBeCloseTo(
+      0.15,
+    );
+  });
+
+  it('учитывает общую ширину шелкографии для надписи', () => {
+    expect(
+      getTextStrokeWidthMm(
+        { ...text, sizeMm: 4 },
+        { ...settings, silkWidthMm: 0.6 },
+      ),
+    ).toBeCloseTo(1.2);
   });
 
   it('строит геометрию пина по умолчанию', () => {

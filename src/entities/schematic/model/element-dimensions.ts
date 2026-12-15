@@ -1,8 +1,13 @@
 /**
- * @fileoverview Индивидуальные размеры элементов: ширина линии и окантовка пина.
+ * @fileoverview Индивидуальные размеры элементов: ширина линии, окантовка пина и штрих надписи.
  */
 
-import type { PinElement, SchematicSettings, TraceElement } from './types';
+import type {
+  PinElement,
+  SchematicSettings,
+  TextElement,
+  TraceElement,
+} from './types';
 import { PIN_HOLE_RATIO } from './types';
 
 export interface PinPadGeometry {
@@ -22,6 +27,16 @@ export function getTraceWidthMm(
     customWidth > 0
     ? customWidth
     : settings.traceWidthMm;
+}
+
+/** Толщина штриха надписи: пропорциональна её размеру относительно новой надписи. */
+export function getTextStrokeWidthMm(
+  text: TextElement,
+  settings: SchematicSettings,
+): number {
+  const referenceSize = settings.textSizeMm > 0 ? settings.textSizeMm : 2;
+  const size = text.sizeMm > 0 ? text.sizeMm : referenceSize;
+  return settings.silkWidthMm * (size / referenceSize);
 }
 
 /** Толщина кольца пина по умолчанию при заданном внешнем диаметре. */

@@ -25,6 +25,7 @@ import type { Point } from '@/shared/lib/geometry';
 
 import {
   getPinPadGeometry,
+  getTextStrokeWidthMm,
   getTraceWidthMm,
 } from '../model/element-dimensions';
 import type {
@@ -121,7 +122,7 @@ function renderText(element: TextElement, settings: SchematicSettings): string {
   const transform =
     `translate(${formatSvgNumber(element.x)} ${formatSvgNumber(element.y)}) ` +
     `${rotation}translate(0 ${formatSvgNumber(element.sizeMm / 2)})`;
-  return `<path class="${SILK_LAYER_CLASS}" fill="none" stroke="currentColor" stroke-width="${formatSvgNumber(settings.silkWidthMm)}" stroke-linecap="round" stroke-linejoin="round" transform="${transform}" d="${textPath.d}"/>`;
+  return `<path class="${SILK_LAYER_CLASS}" fill="none" stroke="currentColor" stroke-width="${formatSvgNumber(getTextStrokeWidthMm(element, settings))}" stroke-linecap="round" stroke-linejoin="round" transform="${transform}" d="${textPath.d}"/>`;
 }
 
 function renderDot(element: DotElement, settings: SchematicSettings): string {
