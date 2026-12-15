@@ -1,17 +1,18 @@
 <template>
   <div class="page-container">
-    <p class="gcode-page__back">
+    <header class="gcode-page__header">
       <RouterLink
-        class="gcode-page__back-link"
+        class="icon-button gcode-page__back-link"
         :to="backRoute"
+        :aria-label="backLabel"
       >
         <AppIcon
           name="arrow-left"
-          :size="16"
+          :size="18"
         />
-        {{ backLabel }}
       </RouterLink>
-    </p>
+      <h1>G-code</h1>
+    </header>
 
     <div
       v-if="isLoading"
@@ -56,9 +57,6 @@
     </div>
 
     <template v-else>
-      <header class="gcode-page__header">
-        <h1>G-code</h1>
-      </header>
       <GcodeWorkspace :schematic="schematic" />
     </template>
   </div>
@@ -117,22 +115,9 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.gcode-page__back {
-  margin-block-end: 0.75rem;
-}
-
 .gcode-page__back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-block-size: 2.5rem;
-  color: var(--color-muted);
-  font-size: 0.9375rem;
+  flex: none;
   text-decoration: none;
-}
-
-.gcode-page__back-link:hover {
-  color: var(--color-accent);
 }
 
 .gcode-page__state {
@@ -140,6 +125,9 @@ onBeforeUnmount(() => {
 }
 
 .gcode-page__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-block-end: 1rem;
 }
 
