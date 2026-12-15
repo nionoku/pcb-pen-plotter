@@ -3,6 +3,7 @@
  */
 
 import { createDefaultGcodeSettings } from '@/entities/gcode/model/defaults';
+import { translate } from '@/shared/lib/i18n';
 import { createId } from '@/shared/lib/id';
 
 import { SCHEMATIC_SCHEMA_VERSION } from './types';
@@ -24,7 +25,7 @@ export function createDefaultSchematicSettings(): SchematicSettings {
   return { ...DEFAULT_SCHEMATIC_SETTINGS };
 }
 
-export function createSchematic(name = 'Новая схема'): Schematic {
+export function createSchematic(name = translate('schematics.new')): Schematic {
   const now = new Date().toISOString();
   return {
     schemaVersion: SCHEMATIC_SCHEMA_VERSION,

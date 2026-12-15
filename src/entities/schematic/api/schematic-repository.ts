@@ -7,6 +7,8 @@
  *   pcb-pen-plotter/schematics/<id>/plot.gcode      — производный G-code
  */
 
+import { translate } from '@/shared/lib/i18n';
+
 import { isSafeSchematicId, parseSchematic } from '../model/schema';
 import type { Schematic } from '../model/types';
 import {
@@ -44,7 +46,7 @@ function describeError(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
   }
-  return 'Неизвестная ошибка хранилища.';
+  return translate('errors.unknownStorage');
 }
 
 function parseJson(text: string): unknown {
@@ -57,7 +59,7 @@ function parseJson(text: string): unknown {
 
 function assertSafeId(id: string): void {
   if (!isSafeSchematicId(id)) {
-    throw new Error(`Недопустимый идентификатор схемы: ${id}`);
+    throw new Error(translate('errors.invalidSchematicId', { id }));
   }
 }
 
@@ -112,7 +114,7 @@ export class SchematicRepository {
         continue;
       }
       if (!isSafeSchematicId(name)) {
-        warnings.push(`Пропущена папка с недопустимым именем: ${name}`);
+        warnings.push(translate('errors.skippedInvalidFolder', { name }));
         continue;
       }
       try {
@@ -121,19 +123,27 @@ export class SchematicRepository {
           SOURCE_FILE,
         );
         if (!source) {
-          warnings.push(`Пропущена папка без ${SOURCE_FILE}: ${name}`);
+          warnings.push(
+            translate('errors.skippedFolderWithoutSource', {
+              sourceFile: SOURCE_FILE,
+              name,
+            }),
+          );
           continue;
         }
         const raw = parseJson(await readFileText(source));
         const parsed = parseSchematic(raw, { fallbackId: name });
         if (!parsed) {
-          warnings.push(`Не удалось разобрать схему ${name}.`);
+          warnings.push(translate('errors.failedToParseSchematic', { name }));
           continue;
         }
         schematics.push({ ...parsed, id: name });
       } catch (error) {
         warnings.push(
-          `Не удалось прочитать схему ${name}: ${describeError(error)}`,
+          translate('errors.failedToReadSchematic', {
+            name,
+            error: describeError(error),
+          }),
         );
       }
     }
@@ -169,7 +179,7 @@ export class SchematicRepository {
     assertSafeId(schematic.id);
     const directory = await this.getSchematicsDirectory(true);
     if (!directory) {
-      throw new Error('Не удалось получить каталог схем.');
+      throw new Error(translate('errors.failedToGetSchematicsDirectory'));
     }
     const schematicDirectory = await directory.getDirectoryHandle(
       schematic.id,
@@ -188,11 +198,11 @@ export class SchematicRepository {
     assertSafeId(id);
     const directory = await this.getSchematicsDirectory(false);
     if (!directory) {
-      throw new Error('Каталог схем не найден.');
+      throw new Error(translate('errors.schematicsDirectoryNotFound'));
     }
     const schematicDirectory = await getDirectoryIfExists(directory, id);
     if (!schematicDirectory) {
-      throw new Error('Схема не найдена в хранилище.');
+      throw new Error(translate('errors.schematicNotFound'));
     }
     await this.writeOrRemove(schematicDirectory, ARTWORK_FILE, artifacts.svg);
     await this.writeOrRemove(schematicDirectory, GCODE_FILE, artifacts.gcode);

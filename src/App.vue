@@ -4,7 +4,7 @@
       class="skip-link"
       href="#main-content"
     >
-      Перейти к содержимому
+      {{ t('app.skipToContent') }}
     </a>
     <AppHeader />
     <main
@@ -29,10 +29,12 @@
  */
 
 import { onBeforeUnmount, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useSchematicsStore } from '@/entities/schematic/model/store';
 import AppHeader from '@/widgets/app-header/ui/AppHeader.vue';
 
+const { t } = useI18n();
 const schematicsStore = useSchematicsStore();
 
 async function requestPersistence(): Promise<void> {

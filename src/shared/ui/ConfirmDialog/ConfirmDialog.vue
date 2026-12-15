@@ -22,7 +22,7 @@
         :disabled="busy"
         @click="cancel"
       >
-        {{ cancelLabel }}
+        {{ cancelText }}
       </button>
       <button
         type="button"
@@ -31,7 +31,7 @@
         :disabled="busy"
         @click="confirm"
       >
-        {{ confirmLabel }}
+        {{ confirmText }}
       </button>
     </div>
   </AppDialog>
@@ -42,17 +42,21 @@
  * @fileoverview Диалог подтверждения действия.
  */
 
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+
 import AppDialog from '@/shared/ui/AppDialog/AppDialog.vue';
 
 import type { ConfirmDialogProps } from './props';
 
-withDefaults(defineProps<ConfirmDialogProps>(), {
-  confirmLabel: 'Подтвердить',
-  cancelLabel: 'Отмена',
+const props = withDefaults(defineProps<ConfirmDialogProps>(), {
   danger: false,
   busy: false,
   error: null,
 });
+const { t } = useI18n();
+const cancelText = computed(() => props.cancelLabel ?? t('common.cancel'));
+const confirmText = computed(() => props.confirmLabel ?? t('common.confirm'));
 
 const emit = defineEmits<{
   'update:open': [value: boolean];

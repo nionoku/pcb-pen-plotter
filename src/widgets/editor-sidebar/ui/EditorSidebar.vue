@@ -1,7 +1,7 @@
 <template>
   <aside
     class="editor-sidebar"
-    aria-label="Инструменты и компоненты"
+    :aria-label="t('editor.sidebars.left')"
   >
     <ToolPanel />
     <ComponentPalette />
@@ -13,6 +13,10 @@
  * @fileoverview Левая панель редактора: инструменты и библиотека компонентов.
  */
 
+import { useI18n } from 'vue-i18n';
+
 import ComponentPalette from './ComponentPalette.vue';
 import ToolPanel from './ToolPanel.vue';
+
+const { t } = useI18n();
 </script>

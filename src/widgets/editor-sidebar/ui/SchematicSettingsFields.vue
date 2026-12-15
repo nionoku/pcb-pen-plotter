@@ -1,10 +1,10 @@
 <template>
   <div class="settings-fields">
     <fieldset class="settings-fieldset">
-      <legend>Плата</legend>
+      <legend>{{ t('editor.settings.board') }}</legend>
       <NumberField
         :model-value="settings.widthMm"
-        label="Ширина платы, мм"
+        :label="t('editor.settings.width')"
         :min="1"
         :max="1000"
         :step="1"
@@ -13,7 +13,7 @@
       />
       <NumberField
         :model-value="settings.heightMm"
-        label="Высота платы, мм"
+        :label="t('editor.settings.height')"
         :min="1"
         :max="1000"
         :step="1"
@@ -22,7 +22,7 @@
       />
       <NumberField
         :model-value="settings.gridMm"
-        label="Шаг сетки, мм"
+        :label="t('editor.settings.grid')"
         :min="0.1"
         :max="50"
         :step="0.01"
@@ -39,35 +39,35 @@
           :checked="settings.snapToGrid"
           @change="onSnapChange"
         />
-        <span>Привязка к сетке</span>
+        <span>{{ t('editor.settings.snap') }}</span>
       </label>
     </fieldset>
 
     <fieldset class="settings-fieldset">
-      <legend>Элементы</legend>
+      <legend>{{ t('editor.settings.elements') }}</legend>
       <NumberField
         :model-value="settings.traceWidthMm"
-        label="Ширина линий, мм"
+        :label="t('editor.settings.traceWidth')"
         :min="0.05"
         :max="20"
         :step="0.05"
         :precision="MM_PRECISION"
-        hint="Значение по умолчанию; у выбранной линии можно задать своё."
+        :hint="t('editor.settings.traceWidthHint')"
         @update:model-value="update({ traceWidthMm: $event })"
       />
       <NumberField
         :model-value="settings.pinDiameterMm"
-        label="Ширина пинов, мм"
+        :label="t('editor.settings.pinWidth')"
         :min="0.2"
         :max="20"
         :step="0.05"
         :precision="MM_PRECISION"
-        hint="Внешний диаметр площадки; по умолчанию отверстие — 50%. Окантовка настраивается у выбранного пина."
+        :hint="t('editor.settings.pinWidthHint')"
         @update:model-value="update({ pinDiameterMm: $event })"
       />
       <NumberField
         :model-value="settings.silkWidthMm"
-        label="Ширина шелкографии, мм"
+        :label="t('editor.settings.silkWidth')"
         :min="0.05"
         :max="5"
         :step="0.05"
@@ -84,6 +84,7 @@
  */
 
 import { useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import type { SchematicSettings } from '@/entities/schematic/model/types';
 import { MM_PRECISION } from '@/shared/lib/geometry';
@@ -94,6 +95,8 @@ interface SchematicSettingsFieldsProps {
 }
 
 defineProps<SchematicSettingsFieldsProps>();
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   'update:settings': [patch: Partial<SchematicSettings>];

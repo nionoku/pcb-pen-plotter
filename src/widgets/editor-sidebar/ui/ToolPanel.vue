@@ -3,7 +3,7 @@
     class="editor-panel"
     :aria-labelledby="titleId"
   >
-    <h2 :id="titleId">Инструменты</h2>
+    <h2 :id="titleId">{{ t('editor.tools.title') }}</h2>
     <div
       v-for="section in sections"
       :key="section.id"
@@ -17,7 +17,7 @@
         v-if="section.showHeading"
         :id="`${groupId}-${section.id}`"
       >
-        {{ section.label }}
+        {{ t(section.labelKey) }}
       </h3>
       <div class="tool-panel">
         <button
@@ -27,14 +27,14 @@
           class="tool-panel__button"
           :aria-pressed="editor.tool === entry.id"
           :aria-keyshortcuts="entry.shortcut"
-          :title="`${entry.label} (${entry.shortcut})`"
+          :title="`${t(entry.labelKey)} (${entry.shortcut})`"
           @click="editor.setTool(entry.id)"
         >
           <AppIcon
             :name="entry.icon"
             :size="18"
           />
-          <span class="tool-panel__label">{{ entry.label }}</span>
+          <span class="tool-panel__label">{{ t(entry.labelKey) }}</span>
           <kbd class="tool-panel__shortcut">{{ entry.shortcut }}</kbd>
         </button>
       </div>
@@ -48,6 +48,7 @@
  */
 
 import { useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 import type { EditorTool } from '@/features/edit-schematic/model/editor-store';
@@ -56,18 +57,19 @@ import type { IconName } from '@/shared/ui/AppIcon/icons';
 
 interface ToolEntry {
   id: EditorTool;
-  label: string;
+  labelKey: string;
   icon: IconName;
   shortcut: string;
 }
 
 interface ToolSection {
   id: string;
-  label: string;
+  labelKey: string;
   showHeading: boolean;
   tools: ToolEntry[];
 }
 
+const { t } = useI18n();
 const editor = useEditorStore();
 const sectionId = useId();
 const titleId = `editor-tools-${sectionId}`;
@@ -76,27 +78,59 @@ const groupId = `editor-tool-group-${sectionId}`;
 const sections: ToolSection[] = [
   {
     id: 'selection',
-    label: 'Выбор',
+    labelKey: 'editor.tools.sections.selection',
     showHeading: false,
-    tools: [{ id: 'select', label: 'Выбор', icon: 'select', shortcut: 'V' }],
+    tools: [
+      {
+        id: 'select',
+        labelKey: 'editor.tools.entries.select',
+        icon: 'select',
+        shortcut: 'V',
+      },
+    ],
   },
   {
     id: 'layout',
-    label: 'Макет',
+    labelKey: 'editor.tools.sections.layout',
     showHeading: true,
     tools: [
-      { id: 'trace', label: 'Линия', icon: 'trace', shortcut: 'L' },
-      { id: 'pin', label: 'Пин', icon: 'pin', shortcut: 'P' },
-      { id: 'dot', label: 'Точка', icon: 'dot', shortcut: 'D' },
+      {
+        id: 'trace',
+        labelKey: 'editor.tools.entries.trace',
+        icon: 'trace',
+        shortcut: 'L',
+      },
+      {
+        id: 'pin',
+        labelKey: 'editor.tools.entries.pin',
+        icon: 'pin',
+        shortcut: 'P',
+      },
+      {
+        id: 'dot',
+        labelKey: 'editor.tools.entries.dot',
+        icon: 'dot',
+        shortcut: 'D',
+      },
     ],
   },
   {
     id: 'silk',
-    label: 'Шелкография',
+    labelKey: 'editor.tools.sections.silkscreen',
     showHeading: true,
     tools: [
-      { id: 'text', label: 'Надпись', icon: 'text', shortcut: 'T' },
-      { id: 'jumper', label: 'Перемычка', icon: 'jumper', shortcut: 'J' },
+      {
+        id: 'text',
+        labelKey: 'editor.tools.entries.text',
+        icon: 'text',
+        shortcut: 'T',
+      },
+      {
+        id: 'jumper',
+        labelKey: 'editor.tools.entries.jumper',
+        icon: 'jumper',
+        shortcut: 'J',
+      },
     ],
   },
 ];

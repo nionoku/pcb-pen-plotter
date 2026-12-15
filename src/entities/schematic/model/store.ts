@@ -11,6 +11,7 @@ import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 
 import { generateGcode } from '@/entities/gcode/lib/generate-gcode';
+import { translate } from '@/shared/lib/i18n';
 import { createId } from '@/shared/lib/id';
 
 import { schematicRepository } from '../api/schematic-repository';
@@ -30,7 +31,7 @@ function describeError(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
   }
-  return 'Неизвестная ошибка.';
+  return translate('common.unknownError');
 }
 
 export const useSchematicsStore = defineStore('schematics', () => {
@@ -115,7 +116,9 @@ export const useSchematicsStore = defineStore('schematics', () => {
       await schematicRepository.saveSource(schematic);
       sourceError = null;
     } catch (error) {
-      sourceError = `Не удалось сохранить схему: ${describeError(error)}`;
+      sourceError = translate('errors.saveSchematic', {
+        error: describeError(error),
+      });
     }
     refreshSaveError();
   }
@@ -137,15 +140,21 @@ export const useSchematicsStore = defineStore('schematics', () => {
           schematic.gcode,
         ).code;
       } catch (error) {
-        generationError = `Не удалось сгенерировать G-code: ${describeError(error)}`;
+        generationError = translate('errors.generateGcode', {
+          error: describeError(error),
+        });
       }
     } catch (error) {
-      generationError = `Не удалось подготовить SVG: ${describeError(error)}`;
+      generationError = translate('errors.prepareSvg', {
+        error: describeError(error),
+      });
     }
     try {
       await schematicRepository.saveArtifacts(id, { svg, gcode });
     } catch (error) {
-      artifactError = `Не удалось сохранить файлы схемы: ${describeError(error)}`;
+      artifactError = translate('errors.saveFiles', {
+        error: describeError(error),
+      });
       refreshSaveError();
       return;
     }
@@ -257,7 +266,9 @@ export const useSchematicsStore = defineStore('schematics', () => {
     const trimmed = name.trim();
     applyChange(id, schematic => {
       schematic.name =
-        trimmed.length > 0 ? trimmed.slice(0, 120) : 'Без названия';
+        trimmed.length > 0
+          ? trimmed.slice(0, 120)
+          : translate('schematics.untitled');
     });
   }
 
@@ -269,7 +280,9 @@ export const useSchematicsStore = defineStore('schematics', () => {
     const now = new Date().toISOString();
     const copy = cloneSchematic(source);
     copy.id = createId();
-    copy.name = `${source.name.slice(0, 110)} (копия)`;
+    copy.name = `${source.name.slice(0, 110)}${translate(
+      'schematics.copySuffix',
+    )}`;
     copy.createdAt = now;
     copy.updatedAt = now;
     schematics.value.push(copy);
@@ -296,7 +309,9 @@ export const useSchematicsStore = defineStore('schematics', () => {
         schematics.value.splice(index, 1);
       }
     } catch (error) {
-      saveError.value = `Не удалось удалить схему: ${describeError(error)}`;
+      saveError.value = translate('errors.deleteSchematic', {
+        error: describeError(error),
+      });
       throw error;
     } finally {
       removingIds.delete(id);

@@ -4,7 +4,7 @@
       :id="captionId"
       class="gcode-preview__caption"
     >
-      Предпросмотр итогового рисунка
+      {{ t('gcode.previewCaption') }}
     </figcaption>
     <div class="gcode-preview__frame">
       <svg
@@ -33,6 +33,7 @@
  */
 
 import { computed, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { renderSchematicArtwork } from '@/entities/schematic/lib/render-schematic';
 import type { Schematic } from '@/entities/schematic/model/types';
@@ -44,6 +45,7 @@ interface GcodePreviewProps {
 }
 
 const props = defineProps<GcodePreviewProps>();
+const { t } = useI18n();
 const captionId = `gcode-preview-${useId()}`;
 
 const artwork = computed(() =>

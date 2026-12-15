@@ -2,6 +2,7 @@
  * @fileoverview Форматирование проходов в G-code.
  */
 
+import { translate } from '@/shared/lib/i18n';
 import { distance, MM_PRECISION, roundNumber } from '@/shared/lib/geometry';
 import type { Point } from '@/shared/lib/geometry';
 
@@ -55,7 +56,7 @@ export function formatGcode(
   }
   const heightMm = options.heightMm;
   if (settings.invertY && (heightMm === null || !Number.isFinite(heightMm))) {
-    throw new GcodeGenerationError('Для отражения по Y неизвестна высота SVG.');
+    throw new GcodeGenerationError(translate('errors.gcodeYHeight'));
   }
   const machineY = (y: number): number =>
     settings.invertY ? (heightMm ?? 0) - y : y;
@@ -108,7 +109,7 @@ export function formatGcode(
   }
 
   if (emittedPasses === 0) {
-    lines.push('; Нет элементов для печати');
+    lines.push(translate('errors.gcodeNoElements'));
   }
 
   const code = `${lines.join('\n')}\n`;

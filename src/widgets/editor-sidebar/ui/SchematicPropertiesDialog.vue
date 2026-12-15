@@ -1,13 +1,13 @@
 <template>
   <AppDialog
     :open="open"
-    title="Название и настройки"
+    :title="t('editor.properties.title')"
     :close-on-backdrop="false"
     @update:open="handleOpenChange"
   >
     <form
       class="schematic-properties"
-      aria-label="Название и настройки"
+      :aria-label="t('editor.properties.title')"
       @submit.prevent="apply"
     >
       <div class="field schematic-properties__name">
@@ -15,7 +15,7 @@
           class="field__label"
           :for="nameId"
         >
-          Название
+          {{ t('editor.properties.name') }}
         </label>
         <input
           :id="nameId"
@@ -45,14 +45,14 @@
         @update:settings="updateDraftSettings"
       />
       <p class="hint schematic-properties__hint">
-        Название и настройки сохранятся после нажатия «Применить».
+        {{ t('editor.properties.hint') }}
       </p>
       <div class="dialog-actions">
         <button
           type="submit"
           class="button-link button-link--primary"
         >
-          Применить
+          {{ t('editor.properties.apply') }}
         </button>
       </div>
     </form>
@@ -65,6 +65,7 @@
  */
 
 import { ref, useId, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { createDefaultSchematicSettings } from '@/entities/schematic/model/defaults';
 import { useSchematicsStore } from '@/entities/schematic/model/store';
@@ -81,6 +82,7 @@ interface SchematicPropertiesDialogProps {
 }
 
 const props = defineProps<SchematicPropertiesDialogProps>();
+const { t } = useI18n();
 
 const emit = defineEmits<{
   'update:open': [value: boolean];
@@ -122,7 +124,7 @@ function handleOpenChange(value: boolean): void {
 function apply(): void {
   const trimmed = name.value.trim();
   if (!trimmed) {
-    error.value = 'Введите название схемы.';
+    error.value = t('editor.properties.nameRequired');
     nameInputRef.value?.focus();
     return;
   }

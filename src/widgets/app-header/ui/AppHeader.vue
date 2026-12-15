@@ -19,7 +19,7 @@
         <button
           type="button"
           class="icon-button"
-          aria-label="Меню"
+          :aria-label="t('app.menu')"
           :popovertarget="menuId"
         >
           <AppIcon
@@ -44,7 +44,7 @@
               name="download"
               :size="16"
             />
-            Экспорт
+            {{ t('app.export') }}
           </button>
           <p
             v-if="exportError"
@@ -65,12 +65,14 @@
  */
 
 import { computed, ref, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useSchematicsStore } from '@/entities/schematic/model/store';
 import { buildSchematicsArchive } from '@/features/export-schematic/model/export-schematics';
 import { downloadBlobFile } from '@/shared/lib/download';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 
+const { t } = useI18n();
 const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 const schematicsStore = useSchematicsStore();
 const menuId = `app-menu-${useId()}`;
@@ -115,9 +117,7 @@ function exportAllLayouts(): void {
     closeMenu();
   } catch (error) {
     exportError.value =
-      error instanceof Error
-        ? error.message
-        : 'Не удалось экспортировать схемы.';
+      error instanceof Error ? error.message : t('app.exportError');
   } finally {
     exporting.value = false;
   }

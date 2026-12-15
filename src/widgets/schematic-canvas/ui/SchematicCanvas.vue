@@ -5,7 +5,7 @@
     :class="canvasClasses"
     tabindex="0"
     role="group"
-    aria-label="Холст макета платы"
+    :aria-label="t('editor.canvas.label')"
     :aria-describedby="instructionsId"
     @keydown="handleContainerKeyDown"
     @blur="handleContainerBlur"
@@ -16,15 +16,7 @@
       :id="instructionsId"
       class="visually-hidden"
     >
-      Холст макета платы. V — выбор, L — линия, P — пин, D — точка, T — надпись,
-      J — перемычка. Колесо мыши — масштаб; панорама — средняя кнопка, пробел
-      (при курсоре над холстом) или Cmd/Ctrl с перетаскиванием. Escape отменяет
-      текущее действие, Ctrl+Z отменяет изменение. У выбранной линии маркеры
-      внутренних углов задают фаску перетаскиванием. Пин на пути линии делит её
-      и остаётся привязанным; линия следует за пином при его перемещении.
-      Сегменты линии можно вести под любым углом; выбранную линию можно
-      выровнять в инспекторе. Точка — временная цель: линия притягивается к ней,
-      после чего точка удаляется.
+      {{ t('editor.canvas.instructions') }}
     </p>
 
     <div
@@ -250,13 +242,13 @@
       <div
         class="canvas__controls"
         role="group"
-        aria-label="Масштаб"
+        :aria-label="t('editor.canvas.zoom')"
       >
         <button
           type="button"
           class="icon-button canvas__control"
-          aria-label="Приблизить"
-          title="Приблизить"
+          :aria-label="t('editor.canvas.zoomIn')"
+          :title="t('editor.canvas.zoomIn')"
           @click="zoomBy(1.25)"
         >
           <AppIcon
@@ -267,8 +259,8 @@
         <button
           type="button"
           class="icon-button canvas__control"
-          aria-label="Отдалить"
-          title="Отдалить"
+          :aria-label="t('editor.canvas.zoomOut')"
+          :title="t('editor.canvas.zoomOut')"
           @click="zoomBy(0.8)"
         >
           <AppIcon
@@ -279,8 +271,8 @@
         <button
           type="button"
           class="icon-button canvas__control"
-          aria-label="Показать всю плату"
-          title="Показать всю плату"
+          :aria-label="t('editor.canvas.fit')"
+          :title="t('editor.canvas.fit')"
           @click="fit"
         >
           <AppIcon
@@ -301,7 +293,7 @@
 
     <AppDialog
       v-model:open="textDialogOpen"
-      title="Добавить надпись"
+      :title="t('editor.canvas.addTextTitle')"
       :close-on-backdrop="false"
     >
       <form
@@ -313,7 +305,7 @@
             class="field__label"
             :for="textInputId"
           >
-            Текст
+            {{ t('editor.canvas.text') }}
           </label>
           <input
             :id="textInputId"
@@ -340,13 +332,13 @@
             class="button-link"
             @click="textDialogOpen = false"
           >
-            Отмена
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="button-link button-link--primary"
           >
-            Добавить
+            {{ t('editor.canvas.add') }}
           </button>
         </div>
       </form>
@@ -369,6 +361,7 @@ import {
   useId,
   watch,
 } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { getComponentOriginForPin } from '@/entities/component/lib/pin-projection';
 import { getComponent } from '@/entities/component/model/registry';
@@ -451,12 +444,15 @@ const FIT_PADDING = 28;
 const SNAP_THRESHOLD_PX = 8;
 const HIT_THRESHOLD_PX = 6;
 const CORNER_HANDLE_HIT_PX = 10;
-const NUMBER_FORMATTER = new Intl.NumberFormat('ru-RU', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
 const editor = useEditorStore();
+const { t, locale } = useI18n();
+const numberFormatter = computed(
+  () =>
+    new Intl.NumberFormat(locale.value, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
+);
 
 const containerRef = ref<HTMLDivElement | null>(null);
 const viewportRef = ref<HTMLDivElement | null>(null);
@@ -673,7 +669,11 @@ const readout = computed(() => {
   if (!point) {
     return '—';
   }
-  return `X ${NUMBER_FORMATTER.format(point.x)} · Y ${NUMBER_FORMATTER.format(point.y)} мм`;
+  return t('editor.canvas.readout', {
+    x: numberFormatter.value.format(point.x),
+    y: numberFormatter.value.format(point.y),
+    unit: t('units.mm'),
+  });
 });
 
 const canvasClasses = computed(() => ({
@@ -1105,7 +1105,7 @@ function submitText(): void {
   const point = pendingTextPoint.value;
   const current = schematic.value;
   if (!text) {
-    textError.value = 'Введите текст.';
+    textError.value = t('editor.canvas.textRequired');
     return;
   }
   if (!point || !current) {

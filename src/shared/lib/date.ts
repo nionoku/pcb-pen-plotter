@@ -2,18 +2,27 @@
  * @fileoverview Форматирование дат для интерфейса.
  */
 
-const DATE_TIME_FORMATTER = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-});
+const DATE_TIME_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 
-export function formatDateTime(isoDate: string): string {
+function getDateTimeFormatter(locale: string): Intl.DateTimeFormat {
+  let formatter = DATE_TIME_FORMATTERS.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    DATE_TIME_FORMATTERS.set(locale, formatter);
+  }
+  return formatter;
+}
+
+export function formatDateTime(isoDate: string, locale = 'ru'): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) {
     return '';
   }
-  return DATE_TIME_FORMATTER.format(date);
+  return getDateTimeFormatter(locale).format(date);
 }

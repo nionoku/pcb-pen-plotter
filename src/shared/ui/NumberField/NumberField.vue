@@ -48,11 +48,13 @@
  */
 
 import { computed, ref, useId, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { roundNumber } from '@/shared/lib/geometry';
 
 import type { NumberFieldProps } from './props';
 
+const { t } = useI18n();
 const props = withDefaults(defineProps<NumberFieldProps>(), {
   min: undefined,
   max: undefined,
@@ -100,13 +102,13 @@ const rangeError = computed<string | null>(() => {
   }
   const value = parsed.value;
   if (value === null) {
-    return 'Введите число.';
+    return t('numberField.enterNumber');
   }
   if (props.min !== undefined && value < props.min) {
-    return `Минимум: ${props.min}.`;
+    return t('numberField.minimum', { value: props.min });
   }
   if (props.max !== undefined && value > props.max) {
-    return `Максимум: ${props.max}.`;
+    return t('numberField.maximum', { value: props.max });
   }
   return null;
 });

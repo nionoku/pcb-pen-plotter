@@ -18,10 +18,6 @@ export function roundNumber(value: number, digits = 3): number {
   return rounded === 0 ? 0 : rounded;
 }
 
-export function formatMillimeters(value: number): string {
-  return String(roundNumber(value, MM_PRECISION));
-}
-
 export function samePoint(
   first: Point,
   second: Point,

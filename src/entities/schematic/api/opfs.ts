@@ -2,13 +2,13 @@
  * @fileoverview Низкоуровневые операции с Origin Private File System.
  */
 
+import { translate } from '@/shared/lib/i18n';
+
 export class OpfsUnsupportedError extends Error {
   override name = 'OpfsUnsupportedError';
 
   constructor() {
-    super(
-      'Браузер не поддерживает Origin Private File System (нужен защищённый контекст).',
-    );
+    super(translate('errors.opfsUnsupported'));
   }
 }
 

@@ -19,7 +19,7 @@
       class="gcode-page__state"
       role="status"
     >
-      Загрузка схемы…
+      {{ t('common.loadingSchematic') }}
     </div>
 
     <div
@@ -28,7 +28,7 @@
       role="alert"
     >
       <div>
-        <h2>Не удалось открыть хранилище</h2>
+        <h2>{{ t('common.storageErrorTitle') }}</h2>
         <p>{{ loadError }}</p>
       </div>
       <button
@@ -36,7 +36,7 @@
         class="button-link"
         @click="retryLoad"
       >
-        Повторить
+        {{ t('common.retry') }}
       </button>
     </div>
 
@@ -45,14 +45,14 @@
       class="notice"
     >
       <div>
-        <h2>Схема не найдена</h2>
-        <p>Возможно, она была удалена или находится в другом браузере.</p>
+        <h2>{{ t('common.schematicNotFoundTitle') }}</h2>
+        <p>{{ t('common.schematicNotFoundDescription') }}</p>
       </div>
       <RouterLink
         class="button-link"
         :to="listRoute"
       >
-        К списку
+        {{ t('common.backToList') }}
       </RouterLink>
     </div>
 
@@ -68,6 +68,7 @@
  */
 
 import { computed, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import { useSchematicsStore } from '@/entities/schematic/model/store';
@@ -75,6 +76,7 @@ import { schematicEditorRoute, schematicsListRoute } from '@/shared/lib/urls';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 import GcodeWorkspace from '@/widgets/gcode-workspace/ui/GcodeWorkspace.vue';
 
+const { t } = useI18n();
 const route = useRoute();
 const schematicsStore = useSchematicsStore();
 const listRoute = schematicsListRoute();
@@ -84,7 +86,7 @@ const isLoading = computed(
   () => status.value === 'idle' || status.value === 'loading',
 );
 const loadError = computed(
-  () => schematicsStore.loadError ?? 'Неизвестная ошибка.',
+  () => schematicsStore.loadError ?? t('common.unknownError'),
 );
 
 const id = computed(() => {
@@ -103,7 +105,9 @@ const schematic = computed(() => {
 const backRoute = computed(() =>
   schematic.value ? schematicEditorRoute(schematic.value.id) : listRoute,
 );
-const backLabel = computed(() => (schematic.value ? 'К схеме' : 'Все схемы'));
+const backLabel = computed(() =>
+  schematic.value ? t('gcodePage.backToSchematic') : t('gcodePage.backToAll'),
+);
 
 function retryLoad(): void {
   void schematicsStore.loadAll(true);

@@ -3,6 +3,7 @@
  */
 
 import { createDefaultGcodeSettings } from '@/entities/gcode/model/defaults';
+import { translate } from '@/shared/lib/i18n';
 import { SCHEMATIC_LAYER_IDS } from '@/shared/lib/layers';
 import type { SchematicLayerVisibility } from '@/shared/lib/layers';
 import { createId } from '@/shared/lib/id';
@@ -347,7 +348,7 @@ export function parseSchematic(
     name:
       typeof raw['name'] === 'string' && raw['name'].trim().length > 0
         ? raw['name']
-        : 'Без названия',
+        : translate('schematics.untitled'),
     settings,
     gcode,
     elements: readElements(raw['elements'], settings),

@@ -4,14 +4,14 @@
     :aria-labelledby="titleId"
   >
     <h2 :id="titleId">
-      Элементы схемы
+      {{ t('editor.elementList.title') }}
       <span class="element-list__count">{{ items.length }}</span>
     </h2>
     <p
       v-if="items.length === 0"
       class="hint element-list__empty"
     >
-      На схеме пока нет элементов.
+      {{ t('editor.elementList.empty') }}
     </p>
     <ul
       v-else
@@ -50,8 +50,10 @@
  */
 
 import { computed, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { getComponent } from '@/entities/component/model/registry';
+import { localizedComponentName } from '@/entities/component/lib/localized-component';
 import type {
   SchematicElement,
   SchematicElementKind,
@@ -67,6 +69,7 @@ interface ElementListItem {
   layerClass: string;
 }
 
+const { t } = useI18n();
 const editor = useEditorStore();
 const titleId = `schematic-elements-${useId()}`;
 
@@ -96,19 +99,26 @@ function elementLayerClass(kind: SchematicElementKind): string {
 function elementLabel(element: SchematicElement, ordinal: number): string {
   switch (element.kind) {
     case 'trace':
-      return `Трасса ${ordinal}`;
+      return t('editor.elementList.items.trace', { n: ordinal });
     case 'pin':
-      return `Пин ${ordinal}`;
+      return t('editor.elementList.items.pin', { n: ordinal });
     case 'dot':
-      return `Точка ${ordinal}`;
+      return t('editor.elementList.items.dot', { n: ordinal });
     case 'text':
-      return `Надпись ${ordinal}: ${element.text}`;
+      return t('editor.elementList.items.text', {
+        n: ordinal,
+        text: element.text,
+      });
     case 'jumper':
-      return `Перемычка ${ordinal}`;
+      return t('editor.elementList.items.jumper', { n: ordinal });
     case 'component': {
-      const name =
-        getComponent(element.componentId)?.name ?? element.componentId;
-      return `Компонент ${ordinal}: ${name}`;
+      const component = getComponent(element.componentId);
+      return t('editor.elementList.items.component', {
+        n: ordinal,
+        name: component
+          ? localizedComponentName(component)
+          : element.componentId,
+      });
     }
   }
 }

@@ -3,10 +3,10 @@
     class="editor-panel"
     :aria-labelledby="titleId"
   >
-    <h2 :id="titleId">Компоненты</h2>
+    <h2 :id="titleId">{{ t('editor.components.title') }}</h2>
     <search
       class="component-search"
-      aria-label="Поиск компонентов"
+      :aria-label="t('editor.components.search')"
     >
       <div class="field">
         <input
@@ -14,7 +14,7 @@
           class="field__input"
           type="search"
           name="component-search"
-          placeholder="Поиск по компонентам"
+          :placeholder="t('editor.components.searchPlaceholder')"
           autocomplete="off"
           autocapitalize="none"
           autocorrect="off"
@@ -50,7 +50,11 @@
               editor.tool === 'component' &&
               editor.armedComponentId === component.id
             "
-            :title="`${component.description} Кликните, затем укажите место на холсте, или перетащите. Первый вывод встанет в указанную точку.`"
+            :title="
+              t('editor.components.cardTitle', {
+                description: component.displayDescription,
+              })
+            "
             draggable="true"
             @click="editor.armComponent(component.id)"
             @dragstart="handleDragStart($event, component.id)"
@@ -58,7 +62,9 @@
             <span class="component-palette__preview">
               <ComponentPreview :component="component" />
             </span>
-            <span class="component-palette__name">{{ component.name }}</span>
+            <span class="component-palette__name">{{
+              component.displayName
+            }}</span>
           </button>
         </div>
       </div>
@@ -69,8 +75,8 @@
       >
         {{
           query.trim()
-            ? 'Компоненты не найдены.'
-            : 'В библиотеке пока нет компонентов.'
+            ? t('editor.components.noResults')
+            : t('editor.components.empty')
         }}
       </p>
     </div>
@@ -83,9 +89,14 @@
  */
 
 import { computed, ref, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { listComponents } from '@/entities/component/model/registry';
-import { COMPONENT_CATEGORY_LABELS } from '@/entities/component/model/types';
+import {
+  componentCategoryLabel,
+  localizedComponentDescription,
+  localizedComponentName,
+} from '@/entities/component/lib/localized-component';
 import type {
   ComponentCategory,
   ComponentDefinition,
@@ -93,6 +104,7 @@ import type {
 import ComponentPreview from '@/entities/component/ui/ComponentPreview/ComponentPreview.vue';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 
+const { t, locale } = useI18n();
 const editor = useEditorStore();
 const titleId = `editor-components-${useId()}`;
 const resultsId = `component-results-${useId()}`;
@@ -106,20 +118,35 @@ const CATEGORY_ORDER: ComponentCategory[] = [
   'other',
 ];
 
-const components = listComponents();
+interface PaletteComponent extends ComponentDefinition {
+  displayName: string;
+  displayDescription: string;
+}
 
 interface ComponentGroup {
   category: ComponentCategory;
   label: string;
-  items: ComponentDefinition[];
+  items: PaletteComponent[];
 }
 
+const components = computed<PaletteComponent[]>(() =>
+  listComponents()
+    .map(component => ({
+      ...component,
+      displayName: localizedComponentName(component),
+      displayDescription: localizedComponentDescription(component),
+    }))
+    .sort((first, second) =>
+      first.displayName.localeCompare(second.displayName, locale.value),
+    ),
+);
+
 function normalizeSearch(value: string): string {
-  return value.toLocaleLowerCase('ru-RU').replaceAll('ё', 'е');
+  return value.toLocaleLowerCase(locale.value).replaceAll('ё', 'е');
 }
 
 function matchesQuery(
-  component: ComponentDefinition,
+  component: PaletteComponent,
   tokens: readonly string[],
 ): boolean {
   if (tokens.length === 0) {
@@ -128,9 +155,11 @@ function matchesQuery(
   const haystack = normalizeSearch(
     [
       component.name,
+      component.displayName,
       component.id,
       component.description,
-      COMPONENT_CATEGORY_LABELS[component.category],
+      component.displayDescription,
+      componentCategoryLabel(component.category),
       ...(component.tags ?? []),
     ].join(' '),
   );
@@ -144,8 +173,8 @@ const tokens = computed(() =>
 const groups = computed<ComponentGroup[]>(() =>
   CATEGORY_ORDER.map(category => ({
     category,
-    label: COMPONENT_CATEGORY_LABELS[category],
-    items: components.filter(
+    label: componentCategoryLabel(category),
+    items: components.value.filter(
       component =>
         component.category === category &&
         matchesQuery(component, tokens.value),

@@ -5,16 +5,16 @@
         class="editor-panel"
         :aria-labelledby="settingsTitleId"
       >
-        <h2 :id="settingsTitleId">Настройки</h2>
+        <h2 :id="settingsTitleId">{{ t('gcode.settings') }}</h2>
         <form
           class="gcode-settings"
           @submit.prevent
         >
           <fieldset class="gcode-fieldset">
-            <legend>Маркер</legend>
+            <legend>{{ t('gcode.marker') }}</legend>
             <NumberField
               :model-value="schematic.gcode.penWidthMm"
-              label="Ширина маркера, мм"
+              :label="t('gcode.penWidth')"
               :min="0.05"
               :max="20"
               :step="0.05"
@@ -23,32 +23,32 @@
             />
           </fieldset>
           <fieldset class="gcode-fieldset">
-            <legend>Движение</legend>
+            <legend>{{ t('gcode.movement') }}</legend>
             <NumberField
               :model-value="schematic.gcode.zOffsetMm"
-              label="Z-смещение, мм"
+              :label="t('gcode.zOffset')"
               :step="0.05"
               :precision="MM_PRECISION"
-              hint="Прибавляется ко всем Z-перемещениям."
+              :hint="t('gcode.zOffsetHint')"
               @update:model-value="updateGcode({ zOffsetMm: $event })"
             />
             <NumberField
               :model-value="schematic.gcode.penDownZMm"
-              label="Z рисования, мм"
+              :label="t('gcode.penDownZ')"
               :step="0.05"
               :precision="MM_PRECISION"
               @update:model-value="updateGcode({ penDownZMm: $event })"
             />
             <NumberField
               :model-value="schematic.gcode.penUpZMm"
-              label="Z подъёма, мм"
+              :label="t('gcode.penUpZ')"
               :step="0.05"
               :precision="MM_PRECISION"
               @update:model-value="updateGcode({ penUpZMm: $event })"
             />
             <NumberField
               :model-value="schematic.gcode.drawFeedMmMin"
-              label="Скорость рисования, мм/мин"
+              :label="t('gcode.feed')"
               :min="1"
               :max="100000"
               :step="10"
@@ -61,10 +61,10 @@
                   :checked="schematic.gcode.invertY"
                   @change="onInvertYChange"
                 />
-                <span>Отражать по Y (SVG → станок)</span>
+                <span>{{ t('gcode.invertY') }}</span>
               </label>
               <p class="field__hint">
-                Сохраняет ориентацию макета на станке с осью Y вверх.
+                {{ t('gcode.invertYHint') }}
               </p>
             </div>
           </fieldset>
@@ -72,7 +72,7 @@
             class="gcode-fieldset"
             :aria-describedby="layersHintId"
           >
-            <legend>Слои</legend>
+            <legend>{{ t('gcode.layers') }}</legend>
             <label
               v-for="layer in LAYER_OPTIONS"
               :key="layer.id"
@@ -85,13 +85,13 @@
                 :checked="schematic.gcode.layers[layer.id]"
                 @change="onLayerChange(layer.id, $event)"
               />
-              <span>{{ layer.label }}</span>
+              <span>{{ t(layer.labelKey) }}</span>
             </label>
             <p
               :id="layersHintId"
               class="field__hint"
             >
-              Отключённые слои не попадут в G-code и предпросмотр.
+              {{ t('gcode.layersHint') }}
             </p>
           </fieldset>
         </form>
@@ -115,15 +115,15 @@
           v-if="stats"
           class="gcode-stats"
         >
-          <dt>Проходов</dt>
+          <dt>{{ t('gcode.stats.passes') }}</dt>
           <dd>{{ stats.passes }}</dd>
-          <dt>Длина рисования</dt>
+          <dt>{{ t('gcode.stats.drawLength') }}</dt>
           <dd>{{ formatLength(stats.drawLengthMm) }}</dd>
-          <dt>Длина перемещений</dt>
+          <dt>{{ t('gcode.stats.travelLength') }}</dt>
           <dd>{{ formatLength(stats.travelLengthMm) }}</dd>
-          <dt>Оценка времени</dt>
+          <dt>{{ t('gcode.stats.time') }}</dt>
           <dd>{{ formatDuration(stats.estimatedDrawSeconds) }}</dd>
-          <dt>Строк</dt>
+          <dt>{{ t('gcode.stats.lines') }}</dt>
           <dd>{{ stats.lines }}</dd>
         </dl>
       </section>
@@ -145,7 +145,7 @@
                 name="download"
                 :size="16"
               />
-              Скачать .gcode
+              {{ t('gcode.download') }}
             </button>
             <button
               type="button"
@@ -157,7 +157,7 @@
                 name="copy"
                 :size="16"
               />
-              Копировать
+              {{ t('gcode.copy') }}
             </button>
           </div>
         </div>
@@ -173,7 +173,7 @@
           role="alert"
         >
           <div>
-            <h3>Не удалось сгенерировать G-code</h3>
+            <h3>{{ t('gcode.errorTitle') }}</h3>
             <p>{{ generationError }}</p>
           </div>
         </div>
@@ -182,13 +182,12 @@
             v-if="stats && stats.passes === 0"
             class="notice gcode-notice"
           >
-            В выбранных слоях нет элементов для печати. Файл будет содержать
-            только заголовок.
+            {{ t('gcode.noElements') }}
           </p>
           <pre
             class="gcode-panel__code"
             tabindex="0"
-            aria-label="Сгенерированный G-code"
+            :aria-label="t('gcode.codeAria')"
           ><code>{{ code }}</code></pre>
         </template>
         <p
@@ -210,6 +209,7 @@
  */
 
 import { computed, ref, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { generateGcode } from '@/entities/gcode/lib/generate-gcode';
 import { validateGcodeSettings } from '@/entities/gcode/model/defaults';
@@ -226,11 +226,14 @@ import GcodePreview from './GcodePreview.vue';
 
 import type { GcodeWorkspaceProps } from './props';
 
-const LENGTH_FORMATTER = new Intl.NumberFormat('ru-RU', {
-  maximumFractionDigits: 2,
-});
-
 const props = defineProps<GcodeWorkspaceProps>();
+const { t, locale } = useI18n();
+const lengthFormatter = computed(
+  () =>
+    new Intl.NumberFormat(locale.value, {
+      maximumFractionDigits: 2,
+    }),
+);
 const schematicsStore = useSchematicsStore();
 const settingsTitleId = `gcode-settings-${useId()}`;
 const outputTitleId = `gcode-output-${useId()}`;
@@ -239,10 +242,10 @@ const layerInputPrefix = `gcode-layer-${useId()}`;
 const copyMessage = ref('');
 const LAYER_OPTIONS: ReadonlyArray<{
   id: SchematicLayerId;
-  label: string;
+  labelKey: string;
 }> = [
-  { id: 'layout', label: 'Макет' },
-  { id: 'silkscreen', label: 'Шелкография' },
+  { id: 'layout', labelKey: 'gcode.layerLayout' },
+  { id: 'silkscreen', labelKey: 'gcode.layerSilkscreen' },
 ];
 
 const validation = computed(() => validateGcodeSettings(props.schematic.gcode));
@@ -270,7 +273,7 @@ const generation = computed<GenerationOutcome>(() => {
       error:
         error instanceof Error
           ? error.message
-          : 'Неизвестная ошибка генерации.',
+          : t('gcode.unknownGenerationError'),
     };
   }
 });
@@ -313,17 +316,19 @@ function onLayerChange(layer: SchematicLayerId, event: Event): void {
 }
 
 function formatLength(value: number): string {
-  return `${LENGTH_FORMATTER.format(value)} мм`;
+  return `${lengthFormatter.value.format(value)} ${t('units.mm')}`;
 }
 
 function formatDuration(seconds: number): string {
   if (seconds < 60) {
-    return `${LENGTH_FORMATTER.format(seconds)} с`;
+    return t('gcode.durationSeconds', {
+      value: lengthFormatter.value.format(seconds),
+    });
   }
   const totalSeconds = Math.round(seconds);
   const minutes = Math.floor(totalSeconds / 60);
   const remainder = totalSeconds % 60;
-  return `${minutes} мин ${remainder} с`;
+  return t('gcode.durationMinutes', { minutes, seconds: remainder });
 }
 
 function downloadCode(): void {
@@ -338,9 +343,7 @@ async function copyCode(): Promise<void> {
     return;
   }
   const copied = await copyText(code.value);
-  copyMessage.value = copied
-    ? 'G-code скопирован в буфер обмена.'
-    : 'Не удалось скопировать G-code.';
+  copyMessage.value = copied ? t('gcode.copySuccess') : t('gcode.copyError');
 }
 </script>
 

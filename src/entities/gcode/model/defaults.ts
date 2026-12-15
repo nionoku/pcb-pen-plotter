@@ -2,6 +2,7 @@
  * @fileoverview Значения по умолчанию и проверка настроек G-code.
  */
 
+import { translate } from '@/shared/lib/i18n';
 import { createDefaultLayerVisibility } from '@/shared/lib/layers';
 
 import type { GcodeSettings, GcodeSettingsValidation } from './types';
@@ -34,18 +35,18 @@ export function validateGcodeSettings(
   const warnings: string[] = [];
 
   if (!isFiniteNumber(settings.penWidthMm) || settings.penWidthMm <= 0) {
-    errors.push('Ширина маркера должна быть положительным числом.');
+    errors.push(translate('validation.gcode.penWidth'));
   }
   if (!isFiniteNumber(settings.drawFeedMmMin) || settings.drawFeedMmMin <= 0) {
-    errors.push('Скорость рисования должна быть положительным числом.');
+    errors.push(translate('validation.gcode.feed'));
   }
   for (const [label, value] of [
-    ['Z-смещение', settings.zOffsetMm],
-    ['Z опускания', settings.penDownZMm],
-    ['Z подъёма', settings.penUpZMm],
+    [translate('validation.gcode.zOffset'), settings.zOffsetMm],
+    [translate('validation.gcode.penDown'), settings.penDownZMm],
+    [translate('validation.gcode.penUp'), settings.penUpZMm],
   ] as const) {
     if (!isFiniteNumber(value)) {
-      errors.push(`${label}: требуется число.`);
+      errors.push(translate('validation.gcode.numberRequired', { label }));
     }
   }
   if (
@@ -53,9 +54,7 @@ export function validateGcodeSettings(
     isFiniteNumber(settings.penDownZMm) &&
     settings.penUpZMm <= settings.penDownZMm
   ) {
-    warnings.push(
-      'Z подъёма не выше Z опускания — маркер может не отрываться от платы.',
-    );
+    warnings.push(translate('validation.gcode.zUpWarning'));
   }
 
   return { errors, warnings };

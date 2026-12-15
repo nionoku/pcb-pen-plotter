@@ -2,7 +2,7 @@
   <div class="page-container">
     <header class="page-header">
       <div>
-        <h1>Схемы</h1>
+        <h1>{{ t('schematics.title') }}</h1>
       </div>
       <div
         v-if="showHeaderCreate"
@@ -17,7 +17,7 @@
       class="schematics-page__status"
       role="status"
     >
-      Загрузка схем…
+      {{ t('schematics.loading') }}
     </div>
 
     <div
@@ -26,7 +26,7 @@
       role="alert"
     >
       <div>
-        <h2>Не удалось открыть хранилище</h2>
+        <h2>{{ t('common.storageErrorTitle') }}</h2>
         <p>{{ loadError }}</p>
       </div>
       <button
@@ -34,7 +34,7 @@
         class="button-link"
         @click="retryLoad"
       >
-        Повторить
+        {{ t('common.retry') }}
       </button>
     </div>
 
@@ -44,7 +44,7 @@
         class="load-warnings"
       >
         <summary>
-          Часть файлов не удалось прочитать ({{ loadWarnings.length }})
+          {{ t('schematics.loadWarnings', { count: loadWarnings.length }) }}
         </summary>
         <ul>
           <li
@@ -60,11 +60,8 @@
         v-if="isEmpty"
         class="schematics-page__empty"
       >
-        <h2>Пока нет схем</h2>
-        <p>
-          Создайте первую схему, нарисуйте трассы, контакты и подписи — затем
-          получите G-code.
-        </p>
+        <h2>{{ t('schematics.emptyTitle') }}</h2>
+        <p>{{ t('schematics.emptyDescription') }}</p>
         <CreateSchematicButton />
       </div>
 
@@ -80,7 +77,7 @@
               class="visually-hidden"
               :for="searchId"
             >
-              Поиск схем
+              {{ t('schematics.searchLabel') }}
             </label>
             <span class="schematics-search__icon">
               <AppIcon
@@ -94,7 +91,7 @@
               class="field__input schematics-search__input"
               type="search"
               name="query"
-              placeholder="Поиск по названию"
+              :placeholder="t('schematics.searchPlaceholder')"
               autocomplete="off"
             />
           </form>
@@ -105,7 +102,7 @@
           class="schematics-page__no-results"
           role="status"
         >
-          По запросу «{{ query.trim() }}» ничего не найдено.
+          {{ t('schematics.noResults', { query: query.trim() }) }}
         </p>
 
         <ol
@@ -137,7 +134,7 @@
 
     <AppDialog
       v-model:open="renameOpen"
-      title="Переименовать схему"
+      :title="t('schematics.renameDialog.title')"
       :close-on-backdrop="false"
     >
       <form
@@ -149,7 +146,7 @@
             class="field__label"
             :for="renameInputId"
           >
-            Название
+            {{ t('schematics.renameDialog.name') }}
           </label>
           <input
             :id="renameInputId"
@@ -176,13 +173,13 @@
             class="button-link"
             @click="renameOpen = false"
           >
-            Отмена
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="button-link button-link--primary"
           >
-            Сохранить
+            {{ t('common.save') }}
           </button>
         </div>
       </form>
@@ -190,9 +187,9 @@
 
     <ConfirmDialog
       v-model:open="deleteOpen"
-      title="Удалить схему?"
+      :title="t('schematics.deleteDialog.title')"
       :message="deleteMessage"
-      confirm-label="Удалить"
+      :confirm-label="t('schematics.deleteDialog.confirm')"
       danger
       :busy="deleteBusy"
       :error="deleteError"
@@ -207,6 +204,7 @@
  */
 
 import { computed, ref, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import SchematicCard from '@/entities/schematic/ui/SchematicCard/SchematicCard.vue';
 import { useSchematicsStore } from '@/entities/schematic/model/store';
@@ -217,6 +215,7 @@ import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 
 import type { Schematic } from '@/entities/schematic/model/types';
 
+const { t, locale } = useI18n();
 const schematicsStore = useSchematicsStore();
 const query = ref('');
 const actionMessage = ref('');
@@ -239,7 +238,7 @@ const isLoading = computed(
 );
 const isEmpty = computed(() => schematicsStore.isEmpty);
 const loadError = computed(
-  () => schematicsStore.loadError ?? 'Неизвестная ошибка.',
+  () => schematicsStore.loadError ?? t('common.unknownError'),
 );
 const loadWarnings = computed(() => schematicsStore.loadWarnings);
 const showHeaderCreate = computed(
@@ -247,12 +246,12 @@ const showHeaderCreate = computed(
 );
 
 const filteredSchematics = computed(() => {
-  const normalized = query.value.trim().toLocaleLowerCase('ru');
+  const normalized = query.value.trim().toLocaleLowerCase(locale.value);
   if (!normalized) {
     return schematicsStore.sortedSchematics;
   }
   return schematicsStore.sortedSchematics.filter(schematic =>
-    schematic.name.toLocaleLowerCase('ru').includes(normalized),
+    schematic.name.toLocaleLowerCase(locale.value).includes(normalized),
   );
 });
 
@@ -263,12 +262,14 @@ const deleteTarget = computed(() =>
 );
 const deleteMessage = computed(() =>
   deleteTarget.value
-    ? `Схема «${deleteTarget.value.name}» и её файлы в OPFS будут удалены без возможности восстановления.`
-    : 'Схема будет удалена без возможности восстановления.',
+    ? t('schematics.deleteDialog.message', {
+        name: deleteTarget.value.name,
+      })
+    : t('schematics.deleteDialog.messageFallback'),
 );
 
 function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : 'Неизвестная ошибка.';
+  return error instanceof Error ? error.message : t('common.unknownError');
 }
 
 function retryLoad(): void {
@@ -290,18 +291,20 @@ function submitRename(): void {
     return;
   }
   if (!name) {
-    renameError.value = 'Введите название схемы.';
+    renameError.value = t('schematics.renameDialog.nameRequired');
     return;
   }
   schematicsStore.renameSchematic(id, name);
   renameOpen.value = false;
-  actionMessage.value = 'Схема переименована.';
+  actionMessage.value = t('schematics.messages.renamed');
 }
 
 function duplicate(schematic: Schematic): void {
   void schematicsStore.duplicateSchematic(schematic.id).then(copy => {
     if (copy) {
-      actionMessage.value = `Создана копия: ${copy.name}.`;
+      actionMessage.value = t('schematics.messages.duplicated', {
+        name: copy.name,
+      });
     }
   });
 }
@@ -323,7 +326,7 @@ async function confirmDelete(): Promise<void> {
     await schematicsStore.removeSchematic(id);
     deleteOpen.value = false;
     deleteTargetId.value = null;
-    actionMessage.value = 'Схема удалена.';
+    actionMessage.value = t('schematics.messages.deleted');
   } catch (error) {
     deleteError.value = describeError(error);
   } finally {

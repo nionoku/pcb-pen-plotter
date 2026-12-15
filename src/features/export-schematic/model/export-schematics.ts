@@ -7,6 +7,7 @@ import { strToU8, zipSync } from 'fflate';
 import { renderSchematicSvg } from '@/entities/schematic/lib/render-schematic';
 import type { Schematic } from '@/entities/schematic/model/types';
 import { sanitizeFileName } from '@/shared/lib/download';
+import { translate } from '@/shared/lib/i18n';
 
 export interface SchematicsArchive {
   fileName: string;
@@ -31,7 +32,7 @@ export function buildSchematicsArchive(
   schematics: readonly Schematic[],
 ): SchematicsArchive {
   if (schematics.length === 0) {
-    throw new Error('Нет схем для экспорта.');
+    throw new Error(translate('errors.noSchematicsForExport'));
   }
   const files: Record<string, Uint8Array> = {};
   const usedNames = new Set<string>();

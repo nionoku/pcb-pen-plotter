@@ -11,6 +11,7 @@
 import { DOMParser } from '@xmldom/xmldom';
 import svgPath from 'svgpath';
 
+import { translate } from '@/shared/lib/i18n';
 import { distancePointToSegment, EPSILON } from '@/shared/lib/geometry';
 import type { Point } from '@/shared/lib/geometry';
 
@@ -400,7 +401,7 @@ function pointFrom(values: number[], offset: number): Point {
 function flattenPathData(d: string, warnings: string[]): Subpath[] {
   const parsed = svgPath(d).abs().unshort().unarc();
   if (parsed.err) {
-    warnings.push(`Путь SVG разобран с ошибкой: ${parsed.err}`);
+    warnings.push(translate('errors.gcodePath', { error: parsed.err }));
   }
   const subpaths: Subpath[] = [];
   let current: Subpath | null = null;
@@ -727,7 +728,7 @@ export function parseSvgArtwork(svg: string): ParsedSvg {
       widthMm: null,
       heightMm: null,
       jobs,
-      warnings: ['Не удалось разобрать SVG.'],
+      warnings: [translate('errors.gcodeParseSvg')],
     };
   }
   const rootName = (root.localName ?? '').toLowerCase();
@@ -736,7 +737,7 @@ export function parseSvgArtwork(svg: string): ParsedSvg {
       widthMm: null,
       heightMm: null,
       jobs,
-      warnings: ['Корневой элемент SVG не найден.'],
+      warnings: [translate('errors.gcodeSvgRoot')],
     };
   }
   const viewBoxNumbers = parseNumberList(root.getAttribute('viewBox'));

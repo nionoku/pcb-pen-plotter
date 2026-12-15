@@ -3,7 +3,7 @@
     class="editor-panel"
     :aria-labelledby="titleId"
   >
-    <h2 :id="titleId">Элемент</h2>
+    <h2 :id="titleId">{{ t('editor.inspector.title') }}</h2>
     <template v-if="selected">
       <p class="element-inspector__kind">
         {{ kindHeading }}
@@ -17,7 +17,7 @@
           class="field__label"
           :for="textId"
         >
-          Текст
+          {{ t('editor.inspector.text') }}
         </label>
         <input
           :id="textId"
@@ -34,7 +34,7 @@
       <div class="element-inspector__grid">
         <NumberField
           :model-value="position.x"
-          label="X, мм"
+          :label="t('editor.inspector.x')"
           :step="0.1"
           :precision="MM_PRECISION"
           :live="false"
@@ -42,7 +42,7 @@
         />
         <NumberField
           :model-value="position.y"
-          label="Y, мм"
+          :label="t('editor.inspector.y')"
           :step="0.1"
           :precision="MM_PRECISION"
           :live="false"
@@ -73,7 +73,7 @@
       >
         <NumberField
           :model-value="selected.sizeMm"
-          label="Размер, мм"
+          :label="t('editor.inspector.size')"
           :min="0.2"
           :max="50"
           :step="0.1"
@@ -83,7 +83,7 @@
         />
         <NumberField
           :model-value="selected.rotationDeg"
-          label="Поворот, °"
+          :label="t('editor.inspector.rotation')"
           :step="1"
           :live="false"
           @update:model-value="onRotationChange"
@@ -96,7 +96,7 @@
       >
         <NumberField
           :model-value="selected.rotationDeg"
-          label="Поворот, °"
+          :label="t('editor.inspector.rotation')"
           :step="1"
           :live="false"
           @update:model-value="onRotationChange"
@@ -114,7 +114,7 @@
             name="rotate"
             :size="16"
           />
-          Повернуть на 90°
+          {{ t('editor.inspector.rotate90') }}
         </button>
         <button
           v-if="selected.kind === 'trace'"
@@ -128,7 +128,7 @@
             name="align"
             :size="16"
           />
-          Выровнять
+          {{ t('editor.inspector.align') }}
         </button>
         <button
           type="button"
@@ -139,7 +139,7 @@
             name="trash"
             :size="16"
           />
-          Удалить
+          {{ t('editor.inspector.delete') }}
         </button>
       </div>
     </template>
@@ -147,7 +147,7 @@
       v-else
       class="hint"
     >
-      Выберите элемент на холсте, чтобы изменить его свойства.
+      {{ t('editor.inspector.empty') }}
     </p>
   </section>
 </template>
@@ -158,8 +158,10 @@
  */
 
 import { computed, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { getComponent } from '@/entities/component/model/registry';
+import { localizedComponentName } from '@/entities/component/lib/localized-component';
 import {
   getDefaultPinOutlineWidthMm,
   getPinPadGeometry,
@@ -169,7 +171,6 @@ import {
   canToggleTraceAlignment,
   getAlignmentAction,
 } from '@/entities/schematic/model/trace-align';
-import type { SchematicElement } from '@/entities/schematic/model/types';
 import { useEditorStore } from '@/features/edit-schematic/model/editor-store';
 import { detachTraceAttachments } from '@/entities/schematic/model/trace-attachments';
 import { MM_PRECISION } from '@/shared/lib/geometry';
@@ -180,15 +181,7 @@ import {
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 import NumberField from '@/shared/ui/NumberField/NumberField.vue';
 
-const KIND_LABELS: Record<SchematicElement['kind'], string> = {
-  trace: 'Трасса',
-  pin: 'Пин',
-  dot: 'Точка',
-  text: 'Надпись',
-  jumper: 'Перемычка',
-  component: 'Компонент',
-};
-
+const { t } = useI18n();
 const editor = useEditorStore();
 const titleId = `editor-inspector-${useId()}`;
 const textId = `editor-inspector-text-${useId()}`;
@@ -206,9 +199,13 @@ const kindHeading = computed(() => {
   }
   if (element.kind === 'component') {
     const definition = getComponent(element.componentId);
-    return `Компонент: ${definition?.name ?? element.componentId}`;
+    return t('editor.inspector.component', {
+      name: definition
+        ? localizedComponentName(definition)
+        : element.componentId,
+    });
   }
-  return KIND_LABELS[element.kind];
+  return t(`editor.inspector.kinds.${element.kind}`);
 });
 const isRotatable = computed(
   () => selected.value?.kind === 'component' || selected.value?.kind === 'text',
@@ -220,11 +217,13 @@ const canAlignTrace = computed(() => {
 const alignTitle = computed(() => {
   const element = selected.value;
   return element?.kind === 'trace' && getAlignmentAction(element) === 'mirror'
-    ? 'Выровнять зеркально'
-    : 'Выровнять';
+    ? t('editor.inspector.alignMirror')
+    : t('editor.inspector.align');
 });
 const widthLabel = computed(() =>
-  selected.value?.kind === 'pin' ? 'Ширина окантовки, мм' : 'Ширина линии, мм',
+  selected.value?.kind === 'pin'
+    ? t('editor.inspector.pinWidth')
+    : t('editor.inspector.traceWidth'),
 );
 const widthValue = computed(() => {
   const element = selected.value;
@@ -250,9 +249,7 @@ const widthMax = computed(() => {
     : 20;
 });
 const widthHint = computed(() =>
-  selected.value?.kind === 'pin'
-    ? 'Толщина кольца; отверстие пересчитывается.'
-    : '',
+  selected.value?.kind === 'pin' ? t('editor.inspector.pinWidthHint') : '',
 );
 
 function onAlignTrace(): void {

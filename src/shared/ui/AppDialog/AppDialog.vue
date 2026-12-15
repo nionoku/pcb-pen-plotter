@@ -17,7 +17,7 @@
         <button
           type="button"
           class="icon-button"
-          aria-label="Закрыть"
+          :aria-label="t('common.close')"
           @click="closeDialog"
         >
           <AppIcon
@@ -37,12 +37,14 @@
  */
 
 import { nextTick, onMounted, ref, useId, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useLightDismiss } from '@/shared/lib/light-dismiss';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 
 import type { AppDialogProps } from './props';
 
+const { t } = useI18n();
 const props = withDefaults(defineProps<AppDialogProps>(), {
   closeOnBackdrop: true,
 });

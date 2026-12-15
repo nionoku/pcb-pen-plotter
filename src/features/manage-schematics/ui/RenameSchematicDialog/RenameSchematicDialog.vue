@@ -1,7 +1,7 @@
 <template>
   <AppDialog
     :open="open"
-    title="Переименовать схему"
+    :title="t('schematics.renameDialog.title')"
     :close-on-backdrop="false"
     @update:open="handleOpenChange"
   >
@@ -14,7 +14,7 @@
           class="field__label"
           :for="inputId"
         >
-          Название
+          {{ t('schematics.renameDialog.name') }}
         </label>
         <input
           :id="inputId"
@@ -41,13 +41,13 @@
           class="button-link"
           @click="close"
         >
-          Отмена
+          {{ t('common.cancel') }}
         </button>
         <button
           type="submit"
           class="button-link button-link--primary"
         >
-          Сохранить
+          {{ t('common.save') }}
         </button>
       </div>
     </form>
@@ -60,6 +60,7 @@
  */
 
 import { ref, useId, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useSchematicsStore } from '@/entities/schematic/model/store';
 import AppDialog from '@/shared/ui/AppDialog/AppDialog.vue';
@@ -67,6 +68,7 @@ import AppDialog from '@/shared/ui/AppDialog/AppDialog.vue';
 import type { RenameSchematicDialogProps } from './props';
 
 const props = defineProps<RenameSchematicDialogProps>();
+const { t } = useI18n();
 
 const emit = defineEmits<{
   'update:open': [value: boolean];
@@ -98,7 +100,7 @@ function close(): void {
 function submit(): void {
   const trimmed = name.value.trim();
   if (!trimmed) {
-    error.value = 'Введите название схемы.';
+    error.value = t('schematics.renameDialog.nameRequired');
     return;
   }
   schematicsStore.renameSchematic(props.schematicId, trimmed);

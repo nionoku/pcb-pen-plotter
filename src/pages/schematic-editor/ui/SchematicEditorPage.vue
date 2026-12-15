@@ -5,7 +5,7 @@
       class="editor-page__state"
       role="status"
     >
-      Загрузка схемы…
+      {{ t('common.loadingSchematic') }}
     </div>
 
     <div
@@ -14,7 +14,7 @@
       role="alert"
     >
       <div>
-        <h2>Не удалось открыть хранилище</h2>
+        <h2>{{ t('common.storageErrorTitle') }}</h2>
         <p>{{ loadError }}</p>
       </div>
       <button
@@ -22,7 +22,7 @@
         class="button-link"
         @click="retryLoad"
       >
-        Повторить
+        {{ t('common.retry') }}
       </button>
     </div>
 
@@ -31,17 +31,14 @@
       class="notice"
     >
       <div>
-        <h2>Схема не найдена</h2>
-        <p>
-          Возможно, она была удалена или находится в другом браузере. Схемы
-          хранятся в OPFS этого браузера.
-        </p>
+        <h2>{{ t('common.schematicNotFoundTitle') }}</h2>
+        <p>{{ t('common.schematicNotFoundOpfsDescription') }}</p>
       </div>
       <RouterLink
         class="button-link"
         :to="listRoute"
       >
-        К списку
+        {{ t('common.backToList') }}
       </RouterLink>
     </div>
 
@@ -51,8 +48,8 @@
           <button
             type="button"
             class="icon-button editor-page__properties-button"
-            aria-label="Название и настройки схемы"
-            title="Название и настройки"
+            :aria-label="t('editor.propertiesButton')"
+            :title="t('editor.propertiesTitle')"
             aria-haspopup="dialog"
             @click="propertiesOpen = true"
           >
@@ -67,13 +64,13 @@
           <div
             class="editor-page__history"
             role="group"
-            aria-label="История изменений"
+            :aria-label="t('editor.history')"
           >
             <button
               type="button"
               class="icon-button"
-              aria-label="Отменить"
-              title="Отменить (Ctrl+Z)"
+              :aria-label="t('editor.undo')"
+              :title="t('editor.undoTitle')"
               :disabled="!editor.canUndo"
               @click="editor.undo()"
             >
@@ -85,8 +82,8 @@
             <button
               type="button"
               class="icon-button"
-              aria-label="Повторить"
-              title="Повторить (Ctrl+Shift+Z)"
+              :aria-label="t('editor.redo')"
+              :title="t('editor.redoTitle')"
               :disabled="!editor.canRedo"
               @click="editor.redo()"
             >
@@ -105,7 +102,7 @@
               name="download"
               :size="17"
             />
-            Скачать SVG
+            {{ t('editor.downloadSvg') }}
           </button>
           <RouterLink
             class="button-link button-link--primary"
@@ -141,6 +138,7 @@
  */
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import { useSchematicsStore } from '@/entities/schematic/model/store';
@@ -154,6 +152,7 @@ import ElementInspectorSidebar from '@/widgets/editor-sidebar/ui/ElementInspecto
 import SchematicPropertiesDialog from '@/widgets/editor-sidebar/ui/SchematicPropertiesDialog.vue';
 import SchematicCanvas from '@/widgets/schematic-canvas/ui/SchematicCanvas.vue';
 
+const { t } = useI18n();
 const route = useRoute();
 const schematicsStore = useSchematicsStore();
 const editor = useEditorStore();
@@ -166,7 +165,7 @@ const isLoading = computed(
   () => status.value === 'idle' || status.value === 'loading',
 );
 const loadError = computed(
-  () => schematicsStore.loadError ?? 'Неизвестная ошибка.',
+  () => schematicsStore.loadError ?? t('common.unknownError'),
 );
 
 const id = computed(() => {

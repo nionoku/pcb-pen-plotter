@@ -11,24 +11,21 @@
       </h2>
       <p class="schematic-card__meta">
         <span>
-          Изменена
+          {{ t('schematics.meta.modified') }}
           <time :datetime="schematic.updatedAt">{{ formattedDate }}</time>
         </span>
         <span aria-hidden="true">·</span>
-        <span
-          >{{ formatMillimeters(schematic.settings.widthMm) }} ×
-          {{ formatMillimeters(schematic.settings.heightMm) }} мм</span
-        >
+        <span>{{ dimensions }}</span>
         <span aria-hidden="true">·</span>
-        <span>Элементов: {{ schematic.elements.length }}</span>
+        <span>{{ elementsLabel }}</span>
       </p>
     </div>
     <div class="schematic-card__actions">
       <button
         type="button"
         class="icon-button"
-        aria-label="Переименовать схему"
-        title="Переименовать"
+        :aria-label="t('schematics.actions.renameAria')"
+        :title="t('schematics.actions.renameTitle')"
         @click="emit('rename')"
       >
         <AppIcon
@@ -39,8 +36,8 @@
       <button
         type="button"
         class="icon-button"
-        aria-label="Дублировать схему"
-        title="Дублировать"
+        :aria-label="t('schematics.actions.duplicateAria')"
+        :title="t('schematics.actions.duplicateTitle')"
         @click="emit('duplicate')"
       >
         <AppIcon
@@ -51,8 +48,8 @@
       <button
         type="button"
         class="icon-button"
-        aria-label="Удалить схему"
-        title="Удалить"
+        :aria-label="t('schematics.actions.deleteAria')"
+        :title="t('schematics.actions.deleteTitle')"
         @click="emit('delete')"
       >
         <AppIcon
@@ -70,16 +67,17 @@
  */
 
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import SchematicPreview from '@/entities/schematic/ui/SchematicPreview/SchematicPreview.vue';
 import AppIcon from '@/shared/ui/AppIcon/AppIcon.vue';
 import { formatDateTime } from '@/shared/lib/date';
-import { formatMillimeters } from '@/shared/lib/geometry';
 import { schematicEditorRoute } from '@/shared/lib/urls';
 
 import type { SchematicCardProps } from './props';
 
 const props = defineProps<SchematicCardProps>();
+const { t, locale } = useI18n();
 
 const emit = defineEmits<{
   rename: [];
@@ -88,7 +86,25 @@ const emit = defineEmits<{
 }>();
 
 const editorRoute = computed(() => schematicEditorRoute(props.schematic.id));
-const formattedDate = computed(() => formatDateTime(props.schematic.updatedAt));
+const numberFormatter = computed(
+  () =>
+    new Intl.NumberFormat(locale.value, {
+      maximumFractionDigits: 2,
+    }),
+);
+const formattedDate = computed(() =>
+  formatDateTime(props.schematic.updatedAt, locale.value),
+);
+const dimensions = computed(() =>
+  t('schematics.meta.dimensions', {
+    width: numberFormatter.value.format(props.schematic.settings.widthMm),
+    height: numberFormatter.value.format(props.schematic.settings.heightMm),
+    unit: t('units.mm'),
+  }),
+);
+const elementsLabel = computed(() =>
+  t('schematics.meta.elements', { count: props.schematic.elements.length }),
+);
 </script>
 
 <style scoped>

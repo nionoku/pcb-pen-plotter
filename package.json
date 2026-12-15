@@ -24,6 +24,7 @@
     "pinia": "^4.1.0",
     "svgpath": "^2.7.2",
     "vue": "^3.5.47",
+    "vue-i18n": "^11.5.1",
     "vue-router": "^5.7.1"
   },
   "devDependencies": {
