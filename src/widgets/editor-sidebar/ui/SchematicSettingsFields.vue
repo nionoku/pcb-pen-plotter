@@ -65,7 +65,17 @@
         :step="0.05"
         :precision="MM_PRECISION"
         :hint="t('editor.settings.pinWidthHint')"
-        @update:model-value="update({ pinDiameterMm: $event })"
+        @update:model-value="onPinDiameterChange"
+      />
+      <NumberField
+        :model-value="settings.pinHoleDiameterMm"
+        :label="t('editor.settings.pinHole')"
+        :min="0"
+        :max="pinHoleMax"
+        :step="0.01"
+        :precision="MM_PRECISION"
+        :hint="t('editor.settings.pinHoleHint')"
+        @update:model-value="onPinHoleChange"
       />
       <NumberField
         :model-value="settings.silkWidthMm"
@@ -93,6 +103,7 @@ import {
   getBoardCellDimensions,
   rescaleBoardToGrid,
 } from '@/entities/schematic/model/board-dimensions';
+import { getPinHoleMaxDiameterMm } from '@/entities/schematic/model/element-dimensions';
 import type { SchematicSettings } from '@/entities/schematic/model/types';
 import { MM_PRECISION, roundNumber } from '@/shared/lib/geometry';
 import NumberField from '@/shared/ui/NumberField/NumberField.vue';
@@ -126,6 +137,9 @@ const heightHint = computed(() =>
     value: roundNumber(props.settings.heightMm, MM_PRECISION),
   }),
 );
+const pinHoleMax = computed(() =>
+  getPinHoleMaxDiameterMm(props.settings.pinDiameterMm),
+);
 
 function update(patch: Partial<SchematicSettings>): void {
   emit('update:settings', patch);
@@ -141,6 +155,25 @@ function onHeightCellsChange(cells: number): void {
 
 function onGridChange(gridMm: number): void {
   update(rescaleBoardToGrid(props.settings, gridMm));
+}
+
+function onPinDiameterChange(pinDiameterMm: number): void {
+  update({
+    pinDiameterMm,
+    pinHoleDiameterMm: Math.min(
+      props.settings.pinHoleDiameterMm,
+      getPinHoleMaxDiameterMm(pinDiameterMm),
+    ),
+  });
+}
+
+function onPinHoleChange(pinHoleDiameterMm: number): void {
+  update({
+    pinHoleDiameterMm: Math.min(
+      Math.max(pinHoleDiameterMm, 0),
+      getPinHoleMaxDiameterMm(props.settings.pinDiameterMm),
+    ),
+  });
 }
 
 function onSnapChange(event: Event): void {

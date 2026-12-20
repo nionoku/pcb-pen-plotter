@@ -243,4 +243,50 @@ describe('parseSchematic', () => {
       silkscreen: true,
     });
   });
+
+  it('сохраняет диаметр отверстия пина и восстанавливает 50% для старых схем', () => {
+    const raw = createSchematic('Отверстие пина');
+    raw.settings.pinDiameterMm = 2;
+    raw.settings.pinHoleDiameterMm = 1.2;
+    expect(parseSchematic(raw)?.settings.pinHoleDiameterMm).toBe(1.2);
+
+    raw.settings.pinHoleDiameterMm = 0;
+    expect(parseSchematic(raw)?.settings.pinHoleDiameterMm).toBe(0);
+
+    const legacy = JSON.parse(JSON.stringify(raw)) as {
+      settings: Record<string, unknown>;
+    };
+    delete legacy.settings['pinHoleDiameterMm'];
+    expect(parseSchematic(legacy)?.settings.pinHoleDiameterMm).toBe(1);
+  });
+
+  it('подставляет скорость перемещения по умолчанию для старых схем', () => {
+    const raw = createSchematic('Старая скорость');
+    raw.gcode.travelFeedMmMin = 4500;
+    expect(parseSchematic(raw)?.gcode.travelFeedMmMin).toBe(4500);
+
+    const legacy = JSON.parse(JSON.stringify(raw)) as {
+      gcode: Record<string, unknown>;
+    };
+    delete legacy.gcode['travelFeedMmMin'];
+    expect(parseSchematic(legacy)?.gcode.travelFeedMmMin).toBe(6000);
+  });
+
+  it('сохраняет стартовый и конечный G-code и подставляет значения по умолчанию', () => {
+    const raw = createSchematic('G-code');
+    raw.gcode.startGcode = 'M117 START';
+    raw.gcode.endGcode = 'M117 END';
+    const parsed = parseSchematic(raw);
+    expect(parsed?.gcode.startGcode).toBe('M117 START');
+    expect(parsed?.gcode.endGcode).toBe('M117 END');
+
+    const legacy = JSON.parse(
+      JSON.stringify(createSchematic('Старый G-code')),
+    ) as { gcode: Record<string, unknown> };
+    delete legacy.gcode['startGcode'];
+    delete legacy.gcode['endGcode'];
+    const parsedLegacy = parseSchematic(legacy);
+    expect(parsedLegacy?.gcode.startGcode).toContain('BambuLab A1');
+    expect(parsedLegacy?.gcode.endGcode).toContain('Завершение');
+  });
 });

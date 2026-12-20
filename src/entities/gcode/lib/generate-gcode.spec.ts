@@ -30,6 +30,50 @@ describe('generateGcode', () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it('использует отдельные скорости рисования и перемещения', () => {
+    const svg = svgWith(
+      '<path d="M5 5 L15 5" fill="none" stroke="currentColor" stroke-width="1"/>',
+    );
+    const result = generateGcode(svg, {
+      ...createDefaultGcodeSettings(),
+      zOffsetMm: 1,
+      drawFeedMmMin: 600,
+      travelFeedMmMin: 3000,
+    });
+    expect(result.code).toContain('G0 Z3.00 F3000');
+    expect(result.code).toContain('G0 X5.00 Y15.00 F3000');
+    expect(result.code).toContain('G1 Z1.00 F600');
+    expect(result.code).toContain('draw=600 mm/min, travel=3000 mm/min');
+  });
+
+  it('добавляет стартовый и конечный G-code вокруг проходов', () => {
+    const svg = svgWith(
+      '<path d="M5 5 L15 5" fill="none" stroke="currentColor" stroke-width="1"/>',
+    );
+    const result = generateGcode(svg, {
+      ...createDefaultGcodeSettings(),
+      startGcode: 'M117 START',
+      endGcode: 'M117 END',
+    });
+    expect(result.code).toContain('M117 START');
+    expect(result.code).toContain('M117 END');
+    expect(result.code.indexOf('M117 START')).toBeLessThan(
+      result.code.indexOf('G21'),
+    );
+    expect(result.code.indexOf('M117 END')).toBeGreaterThan(
+      result.code.indexOf('G1 X15.00 Y15.00'),
+    );
+    expect(result.code.trim().endsWith('M117 END')).toBe(true);
+  });
+
+  it('использует стартовый и конечный G-code по умолчанию', () => {
+    const svg = svgWith('');
+    const result = generateGcode(svg, createDefaultGcodeSettings());
+    expect(result.code).toContain(';--- BambuLab A1 ---');
+    expect(result.code).toContain('; --- Завершение ---');
+    expect(result.code).toContain('M84');
+  });
+
   it('не инвертирует Y, если опция выключена', () => {
     const svg = svgWith(
       '<path d="M5 5 L15 5" fill="none" stroke="currentColor" stroke-width="1"/>',
@@ -49,6 +93,8 @@ describe('generateGcode', () => {
     const result = generateGcode(svg, {
       ...createDefaultGcodeSettings(),
       invertY: false,
+      startGcode: '',
+      endGcode: '',
     });
     expect(result.stats.passes).toBe(1);
     const lines = result.code.split('\n');
@@ -86,6 +132,12 @@ describe('generateGcode', () => {
       generateGcode(svgWith(''), {
         ...createDefaultGcodeSettings(),
         penWidthMm: 0,
+      }),
+    ).toThrow();
+    expect(() =>
+      generateGcode(svgWith(''), {
+        ...createDefaultGcodeSettings(),
+        travelFeedMmMin: 0,
       }),
     ).toThrow();
   });

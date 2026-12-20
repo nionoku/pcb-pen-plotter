@@ -66,6 +66,29 @@ describe('element dimensions', () => {
     expect(getDefaultPinOutlineWidthMm(settings)).toBe(0.4);
   });
 
+  it('использует общий диаметр отверстия пина', () => {
+    const custom = { ...settings, pinHoleDiameterMm: 1.2 };
+    const geometry = getPinPadGeometry(pin, custom);
+    expect(geometry.outerDiameterMm).toBe(1.6);
+    expect(geometry.holeDiameterMm).toBe(1.2);
+    expect(geometry.outlineWidthMm).toBeCloseTo(0.2);
+    expect(getDefaultPinOutlineWidthMm(custom)).toBeCloseTo(0.2);
+  });
+
+  it('ограничивает отверстие пина допустимым диапазоном', () => {
+    expect(
+      getPinPadGeometry(pin, { ...settings, pinHoleDiameterMm: 3 })
+        .holeDiameterMm,
+    ).toBeCloseTo(1.58);
+    expect(
+      getPinPadGeometry(pin, { ...settings, pinHoleDiameterMm: 0 }),
+    ).toEqual({
+      outerDiameterMm: 1.6,
+      holeDiameterMm: 0,
+      outlineWidthMm: 0.8,
+    });
+  });
+
   it('пересчитывает отверстие пина при индивидуальной окантовке', () => {
     expect(
       getPinPadGeometry({ ...pin, outlineWidthMm: 0.3 }, settings),

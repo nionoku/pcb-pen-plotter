@@ -195,7 +195,10 @@ export default {
       traceWidthHint: 'Default value; the selected line can override it.',
       pinWidth: 'Pin diameter, mm',
       pinWidthHint:
-        "Pad outer diameter; the hole is 50% by default. The selected pin's outline can be customized.",
+        "Outer pad diameter for pins and components; the hole size is set separately. The selected pin's outline can be customized.",
+      pinHole: 'Hole diameter, mm',
+      pinHoleHint:
+        'Common hole diameter for pins and components; 0 makes a solid pad.',
       silkWidth: 'Silkscreen width, mm',
     },
     sidebars: {
@@ -263,8 +266,13 @@ export default {
     penDownZ: 'Draw Z, mm',
     penUpZ: 'Lift Z, mm',
     feed: 'Draw speed, mm/min',
+    travelFeed: 'Travel speed, mm/min',
     invertY: 'Mirror Y (SVG → machine)',
     invertYHint: 'Keeps the layout orientation on a Y-up machine.',
+    startGcode: 'Start G-code',
+    endGcode: 'End G-code',
+    startEndHint:
+      'The start block is added to the beginning of the file, the end block to the end.',
     layers: 'Layers',
     layersHint: 'Disabled layers are omitted from the G-code and preview.',
     layerLayout: 'Layout',
@@ -293,6 +301,7 @@ export default {
     gcode: {
       penWidth: 'Marker width must be a positive number.',
       feed: 'Draw speed must be a positive number.',
+      travelFeed: 'Travel speed must be a positive number.',
       zOffset: 'Z offset',
       penDown: 'Draw Z',
       penUp: 'Lift Z',

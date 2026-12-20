@@ -110,6 +110,7 @@ export interface SchematicSettings {
   gridMm: number;
   traceWidthMm: number;
   pinDiameterMm: number;
+  pinHoleDiameterMm: number;
   silkWidthMm: number;
   chamferMm: number;
   textSizeMm: number;
@@ -130,3 +131,4 @@ export interface Schematic {
 export const SCHEMATIC_SCHEMA_VERSION = 1 as const;
 
 export const PIN_HOLE_RATIO = 0.5;
+export const PIN_HOLE_MAX_RATIO = 0.99;

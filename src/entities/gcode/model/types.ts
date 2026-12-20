@@ -10,7 +10,13 @@ export interface GcodeSettings {
   penDownZMm: number;
   penUpZMm: number;
   drawFeedMmMin: number;
+  /** Скорость холостых перемещений без рисования. */
+  travelFeedMmMin: number;
   invertY: boolean;
+  /** Стартовый блок, который добавляется перед основными перемещениями. */
+  startGcode: string;
+  /** Конечный блок, который добавляется после основных перемещений. */
+  endGcode: string;
   /** Какие слои схемы включать в G-code и его предпросмотр. */
   layers: SchematicLayerVisibility;
 }

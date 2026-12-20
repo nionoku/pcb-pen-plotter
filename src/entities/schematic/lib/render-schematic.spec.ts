@@ -320,6 +320,81 @@ describe('renderSchematicArtwork', () => {
     expect(parsed.jobs.filter(job => job.kind === 'fill').length).toBe(1);
   });
 
+  it('меняет диаметр отверстий площадок компонента по общей настройке', () => {
+    const schematic = createSchematic('Отверстия компонента');
+    schematic.settings.pinHoleDiameterMm = 1;
+    schematic.elements = [
+      {
+        kind: 'component',
+        id: 'component',
+        componentId: 'resistor-axial',
+        x: 0,
+        y: 0,
+        rotationDeg: 0,
+      },
+    ];
+    const artwork = renderSchematicArtwork(schematic);
+    expect(artwork).toContain('r="0.65"');
+    expect(artwork).toContain('stroke-width="0.3"');
+    expect(artwork).not.toContain('r="0.6"');
+  });
+
+  it('меняет внешний диаметр площадок компонента по общей настройке', () => {
+    const schematic = createSchematic('Площадки компонента');
+    schematic.settings.pinDiameterMm = 2;
+    schematic.settings.pinHoleDiameterMm = 1;
+    schematic.elements = [
+      {
+        kind: 'component',
+        id: 'component',
+        componentId: 'resistor-axial',
+        x: 0,
+        y: 0,
+        rotationDeg: 0,
+      },
+    ];
+    const artwork = renderSchematicArtwork(schematic);
+    expect(artwork).toContain('r="0.75"');
+    expect(artwork).toContain('stroke-width="0.5"');
+    expect(artwork).not.toContain('r="0.6"');
+  });
+
+  it('обрезает трассу по отверстию компонента с общей настройкой', () => {
+    const schematic = createSchematic('Компонент с отверстием');
+    schematic.settings.traceWidthMm = 1;
+    schematic.settings.chamferMm = 0;
+    schematic.settings.pinHoleDiameterMm = 1.2;
+    schematic.elements = [
+      {
+        kind: 'trace',
+        id: 'trace',
+        points: [
+          { x: 10, y: 10 },
+          { x: 20, y: 10 },
+        ],
+      },
+      {
+        kind: 'component',
+        id: 'component',
+        componentId: 'resistor-axial',
+        x: 19.2,
+        y: 8.8,
+        rotationDeg: 0,
+      },
+    ];
+    const parsed = parseSvgArtwork(renderSchematicSvg(schematic));
+    const traceJob = parsed.jobs.find(
+      job => job.kind === 'stroke' && job.widthMm === 1,
+    );
+    expect(traceJob?.kind).toBe('stroke');
+    if (!traceJob || traceJob.kind !== 'stroke') {
+      return;
+    }
+    const end = traceJob.points[traceJob.points.length - 1];
+    expect(end?.x).toBeCloseTo(19.4, 3);
+    expect(end?.y).toBeCloseTo(10, 3);
+  });
+
   it('рисует индивидуальную фаску угла трассы', () => {
     const schematic = createSchematic('Фаска');
     schematic.settings.chamferMm = 0;

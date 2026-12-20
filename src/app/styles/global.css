@@ -29,7 +29,7 @@
   --font-mono:
     ui-monospace, 'SF Mono', 'Cascadia Code', 'Roboto Mono', menlo, consolas,
     monospace;
-  --content-width: 48rem;
+  --content-width: 60rem;
   --wide-content-width: 90rem;
 }
 

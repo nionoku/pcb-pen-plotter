@@ -54,6 +54,14 @@
               :step="10"
               @update:model-value="updateGcode({ drawFeedMmMin: $event })"
             />
+            <NumberField
+              :model-value="schematic.gcode.travelFeedMmMin"
+              :label="t('gcode.travelFeed')"
+              :min="1"
+              :max="100000"
+              :step="10"
+              @update:model-value="updateGcode({ travelFeedMmMin: $event })"
+            />
             <div class="field">
               <label class="checkbox">
                 <input
@@ -68,6 +76,33 @@
               </p>
             </div>
           </fieldset>
+          <fieldset class="gcode-fieldset">
+            <legend>{{ t('gcode.startGcode') }}</legend>
+            <textarea
+              :id="startGcodeId"
+              class="field__input gcode-textarea"
+              :aria-label="t('gcode.startGcode')"
+              :value="schematic.gcode.startGcode"
+              rows="8"
+              spellcheck="false"
+              autocomplete="off"
+              @input="onStartGcodeInput"
+            ></textarea>
+          </fieldset>
+          <fieldset class="gcode-fieldset">
+            <legend>{{ t('gcode.endGcode') }}</legend>
+            <textarea
+              :id="endGcodeId"
+              class="field__input gcode-textarea"
+              :aria-label="t('gcode.endGcode')"
+              :value="schematic.gcode.endGcode"
+              rows="5"
+              spellcheck="false"
+              autocomplete="off"
+              @input="onEndGcodeInput"
+            ></textarea>
+          </fieldset>
+          <p class="field__hint">{{ t('gcode.startEndHint') }}</p>
           <fieldset
             class="gcode-fieldset"
             :aria-describedby="layersHintId"
@@ -238,6 +273,8 @@ const schematicsStore = useSchematicsStore();
 const settingsTitleId = `gcode-settings-${useId()}`;
 const outputTitleId = `gcode-output-${useId()}`;
 const layersHintId = `gcode-layers-${useId()}`;
+const startGcodeId = `gcode-start-${useId()}`;
+const endGcodeId = `gcode-end-${useId()}`;
 const layerInputPrefix = `gcode-layer-${useId()}`;
 const copyMessage = ref('');
 const LAYER_OPTIONS: ReadonlyArray<{
@@ -293,6 +330,20 @@ function updateGcode(patch: Partial<GcodeSettings>): void {
   schematicsStore.applyChange(props.schematic.id, doc => {
     Object.assign(doc.gcode, patch);
   });
+}
+
+function onStartGcodeInput(event: Event): void {
+  const target = event.target;
+  if (target instanceof HTMLTextAreaElement) {
+    updateGcode({ startGcode: target.value });
+  }
+}
+
+function onEndGcodeInput(event: Event): void {
+  const target = event.target;
+  if (target instanceof HTMLTextAreaElement) {
+    updateGcode({ endGcode: target.value });
+  }
 }
 
 function onInvertYChange(event: Event): void {
@@ -356,7 +407,7 @@ async function copyCode(): Promise<void> {
 
 .gcode-layout {
   display: grid;
-  grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: start;
   gap: 1rem;
 }
@@ -387,8 +438,15 @@ async function copyCode(): Promise<void> {
   text-transform: uppercase;
 }
 
+.gcode-textarea {
+  min-block-size: 5rem;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
 .gcode-layer-option {
-  min-block-size: 44px;
   cursor: pointer;
 }
 
@@ -457,7 +515,7 @@ async function copyCode(): Promise<void> {
   letter-spacing: 0;
 }
 
-@media (width <= 52rem) {
+@media (width <=52rem) {
   .gcode-layout {
     grid-template-columns: minmax(0, 1fr);
   }

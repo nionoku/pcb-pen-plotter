@@ -10,7 +10,8 @@ import { createId } from '@/shared/lib/id';
 import type { Point } from '@/shared/lib/geometry';
 
 import { createDefaultSchematicSettings } from './defaults';
-import { SCHEMATIC_SCHEMA_VERSION } from './types';
+import { getPinHoleMaxDiameterMm } from './element-dimensions';
+import { PIN_HOLE_RATIO, SCHEMATIC_SCHEMA_VERSION } from './types';
 import { isElementColor } from './element-colors';
 import type { ElementColor } from './element-colors';
 import type {
@@ -165,12 +166,21 @@ function readSettings(value: unknown): SchematicSettings {
   if (!isRecord(value)) {
     return fallback;
   }
+  const pinDiameterMm = positive(
+    value['pinDiameterMm'],
+    fallback.pinDiameterMm,
+  );
+  const pinHoleDiameterMm = Math.min(
+    nonNegative(value['pinHoleDiameterMm'], pinDiameterMm * PIN_HOLE_RATIO),
+    getPinHoleMaxDiameterMm(pinDiameterMm),
+  );
   return {
     widthMm: positive(value['widthMm'], fallback.widthMm),
     heightMm: positive(value['heightMm'], fallback.heightMm),
     gridMm: positive(value['gridMm'], fallback.gridMm),
     traceWidthMm: positive(value['traceWidthMm'], fallback.traceWidthMm),
-    pinDiameterMm: positive(value['pinDiameterMm'], fallback.pinDiameterMm),
+    pinDiameterMm,
+    pinHoleDiameterMm,
     silkWidthMm: positive(value['silkWidthMm'], fallback.silkWidthMm),
     chamferMm: nonNegative(value['chamferMm'], fallback.chamferMm),
     textSizeMm: positive(value['textSizeMm'], fallback.textSizeMm),
@@ -343,10 +353,22 @@ export function parseSchematic(
           gcodeRaw['drawFeedMmMin'],
           gcodeFallback.drawFeedMmMin,
         ),
+        travelFeedMmMin: positive(
+          gcodeRaw['travelFeedMmMin'],
+          gcodeFallback.travelFeedMmMin,
+        ),
         invertY:
           typeof gcodeRaw['invertY'] === 'boolean'
             ? gcodeRaw['invertY']
             : gcodeFallback.invertY,
+        startGcode:
+          typeof gcodeRaw['startGcode'] === 'string'
+            ? gcodeRaw['startGcode']
+            : gcodeFallback.startGcode,
+        endGcode:
+          typeof gcodeRaw['endGcode'] === 'string'
+            ? gcodeRaw['endGcode']
+            : gcodeFallback.endGcode,
         layers: readGcodeLayers(gcodeRaw['layers'], gcodeFallback.layers),
       }
     : gcodeFallback;

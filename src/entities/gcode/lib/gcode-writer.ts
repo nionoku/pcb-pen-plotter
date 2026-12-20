@@ -45,6 +45,11 @@ function boundsCheck(pass: ToolpathPass): Point[] {
   return points;
 }
 
+function codeBlockLines(value: string): string[] {
+  const normalized = value.replace(/\r\n?/g, '\n').trim();
+  return normalized.length > 0 ? normalized.split('\n') : [];
+}
+
 export function formatGcode(
   passes: readonly ToolpathPass[],
   settings: GcodeSettings,
@@ -65,11 +70,12 @@ export function formatGcode(
 
   const lines: string[] = [
     '; PCB Pen Plotter',
-    `; pen=${formatCoordinate(settings.penWidthMm)} mm, z-offset=${formatCoordinate(settings.zOffsetMm)} mm, feed=${formatFeed(settings.drawFeedMmMin)} mm/min`,
+    `; pen=${formatCoordinate(settings.penWidthMm)} mm, z-offset=${formatCoordinate(settings.zOffsetMm)} mm, draw=${formatFeed(settings.drawFeedMmMin)} mm/min, travel=${formatFeed(settings.travelFeedMmMin)} mm/min`,
+    ...codeBlockLines(settings.startGcode),
     'G21',
     'G90',
     'G17',
-    `G0 Z${formatCoordinate(zUp)}`,
+    `G0 Z${formatCoordinate(zUp)} F${formatFeed(settings.travelFeedMmMin)}`,
   ];
 
   let drawLength = 0;
@@ -88,7 +94,7 @@ export function formatGcode(
       ? distance(previousEnd, start)
       : distance({ x: 0, y: 0 }, start);
     lines.push(
-      `G0 X${formatCoordinate(start.x)} Y${formatCoordinate(start.y)}`,
+      `G0 X${formatCoordinate(start.x)} Y${formatCoordinate(start.y)} F${formatFeed(settings.travelFeedMmMin)}`,
     );
     lines.push(
       `G1 Z${formatCoordinate(zDown)} F${formatFeed(settings.drawFeedMmMin)}`,
@@ -103,13 +109,20 @@ export function formatGcode(
       drawLength += distance(lastEmitted, target);
       lastEmitted = target;
     }
-    lines.push(`G0 Z${formatCoordinate(zUp)}`);
+    lines.push(
+      `G0 Z${formatCoordinate(zUp)} F${formatFeed(settings.travelFeedMmMin)}`,
+    );
     previousEnd = lastEmitted;
     emittedPasses += 1;
   }
 
   if (emittedPasses === 0) {
     lines.push(translate('errors.gcodeNoElements'));
+  }
+
+  const endLines = codeBlockLines(settings.endGcode);
+  if (endLines.length > 0) {
+    lines.push(...endLines);
   }
 
   const code = `${lines.join('\n')}\n`;

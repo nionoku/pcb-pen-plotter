@@ -6,7 +6,10 @@
 import { getComponent } from '@/entities/component/model/registry';
 import { splitComponentSvgLayers } from '@/entities/component/lib/layer-svg';
 import { projectComponentPins } from '@/entities/component/lib/pin-projection';
-import type { ComponentDefinition } from '@/entities/component/model/types';
+import type {
+  ComponentDefinition,
+  ComponentPin,
+} from '@/entities/component/model/types';
 import { elementColorValue } from '@/entities/schematic/model/element-colors';
 import {
   LAYOUT_LAYER_CLASS,
@@ -25,6 +28,7 @@ import { samePoint } from '@/shared/lib/geometry';
 import type { Point } from '@/shared/lib/geometry';
 
 import {
+  getPinHoleMaxDiameterMm,
   getPinPadGeometry,
   getTextStrokeWidthMm,
   getTraceWidthMm,
@@ -148,6 +152,45 @@ function renderJumper(
   return silkPathMarkup(pathData(points), settings.silkWidthMm);
 }
 
+function componentPinHoleDiameterMm(
+  pin: ComponentPin,
+  settings: SchematicSettings,
+): number {
+  if (pin.holeDiameterMm <= 0) {
+    return 0;
+  }
+  return Math.min(
+    Math.max(settings.pinHoleDiameterMm, 0),
+    getPinHoleMaxDiameterMm(settings.pinDiameterMm),
+  );
+}
+
+function componentSvgWithConfiguredPads(
+  definition: ComponentDefinition,
+  settings: SchematicSettings,
+): string {
+  let svg = definition.svg;
+  const outerDiameterMm = settings.pinDiameterMm;
+  for (const pin of definition.pins) {
+    const holeDiameterMm = componentPinHoleDiameterMm(pin, settings);
+    if (
+      outerDiameterMm === pin.padDiameterMm &&
+      holeDiameterMm === pin.holeDiameterMm
+    ) {
+      continue;
+    }
+    const current = padRingMarkup(
+      pin.x,
+      pin.y,
+      pin.padDiameterMm,
+      pin.holeDiameterMm,
+    );
+    const next = padRingMarkup(pin.x, pin.y, outerDiameterMm, holeDiameterMm);
+    svg = svg.replace(current, next);
+  }
+  return svg;
+}
+
 function renderComponentLayer(
   element: ComponentElement,
   definition: ComponentDefinition,
@@ -182,7 +225,7 @@ function collectClipPads(schematic: Schematic): TraceConnectionPad[] {
         pads.push({
           x: world.x,
           y: world.y,
-          holeDiameterMm: pin.holeDiameterMm,
+          holeDiameterMm: componentPinHoleDiameterMm(pin, schematic.settings),
         });
       }
     }
@@ -226,7 +269,9 @@ export function renderSchematicArtwork(
     if (!definition) {
       continue;
     }
-    const componentLayers = splitComponentSvgLayers(definition.svg);
+    const componentLayers = splitComponentSvgLayers(
+      componentSvgWithConfiguredPads(definition, settings),
+    );
     componentLayoutParts.push(
       renderComponentLayer(component, definition, componentLayers.layout),
     );

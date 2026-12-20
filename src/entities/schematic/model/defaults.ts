@@ -23,6 +23,7 @@ export const DEFAULT_SCHEMATIC_SETTINGS: Readonly<SchematicSettings> = {
   gridMm: DEFAULT_GRID_MM,
   traceWidthMm: 1,
   pinDiameterMm: 1.6,
+  pinHoleDiameterMm: 0.8,
   silkWidthMm: 0.3,
   chamferMm: 0,
   textSizeMm: 2,

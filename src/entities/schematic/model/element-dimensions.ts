@@ -8,7 +8,7 @@ import type {
   TextElement,
   TraceElement,
 } from './types';
-import { PIN_HOLE_RATIO } from './types';
+import { PIN_HOLE_MAX_RATIO, PIN_HOLE_RATIO } from './types';
 
 export interface PinPadGeometry {
   outerDiameterMm: number;
@@ -39,11 +39,37 @@ export function getTextStrokeWidthMm(
   return settings.silkWidthMm * (size / referenceSize);
 }
 
-/** Толщина кольца пина по умолчанию при заданном внешнем диаметре. */
+const PIN_HOLE_MAX_PRECISION = 100;
+
+/** Максимальный диаметр отверстия в пределах точности поля настроек. */
+export function getPinHoleMaxDiameterMm(pinDiameterMm: number): number {
+  const outerDiameterMm = Math.max(0, pinDiameterMm);
+  return (
+    Math.floor(outerDiameterMm * PIN_HOLE_MAX_RATIO * PIN_HOLE_MAX_PRECISION) /
+    PIN_HOLE_MAX_PRECISION
+  );
+}
+
+/** Диаметр отверстия пина с ограничением допустимого диапазона. */
+function getPinHoleDiameterMm(settings: SchematicSettings): number {
+  const outerDiameterMm = Math.max(0, settings.pinDiameterMm);
+  const configured = Number.isFinite(settings.pinHoleDiameterMm)
+    ? settings.pinHoleDiameterMm
+    : outerDiameterMm * PIN_HOLE_RATIO;
+  return Math.min(
+    Math.max(configured, 0),
+    getPinHoleMaxDiameterMm(outerDiameterMm),
+  );
+}
+
+/** Толщина кольца пина по умолчанию при заданных диаметрах. */
 export function getDefaultPinOutlineWidthMm(
   settings: SchematicSettings,
 ): number {
-  return (settings.pinDiameterMm * (1 - PIN_HOLE_RATIO)) / 2;
+  return Math.max(
+    0,
+    (settings.pinDiameterMm - getPinHoleDiameterMm(settings)) / 2,
+  );
 }
 
 /**
