@@ -357,6 +357,10 @@ export function parseSchematic(
           gcodeRaw['travelFeedMmMin'],
           gcodeFallback.travelFeedMmMin,
         ),
+        doublePinCircles:
+          typeof gcodeRaw['doublePinCircles'] === 'boolean'
+            ? gcodeRaw['doublePinCircles']
+            : gcodeFallback.doublePinCircles,
         invertY:
           typeof gcodeRaw['invertY'] === 'boolean'
             ? gcodeRaw['invertY']

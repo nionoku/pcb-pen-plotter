@@ -260,6 +260,18 @@ describe('parseSchematic', () => {
     expect(parseSchematic(legacy)?.settings.pinHoleDiameterMm).toBe(1);
   });
 
+  it('сохраняет настройку повторения пинов и включает её для старых схем', () => {
+    const raw = createSchematic('Повтор пинов');
+    raw.gcode.doublePinCircles = false;
+    expect(parseSchematic(raw)?.gcode.doublePinCircles).toBe(false);
+
+    const legacy = JSON.parse(JSON.stringify(raw)) as {
+      gcode: Record<string, unknown>;
+    };
+    delete legacy.gcode['doublePinCircles'];
+    expect(parseSchematic(legacy)?.gcode.doublePinCircles).toBe(true);
+  });
+
   it('подставляет скорость перемещения по умолчанию для старых схем', () => {
     const raw = createSchematic('Старая скорость');
     raw.gcode.travelFeedMmMin = 4500;

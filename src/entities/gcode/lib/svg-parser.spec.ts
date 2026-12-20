@@ -58,6 +58,17 @@ describe('parseSvgArtwork', () => {
     }
   });
 
+  it('читает повторение замкнутого контура', () => {
+    const svg = `${SVG_HEADER}<g data-gcode-repeat="2"><circle cx="10" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="0.4"/></g></svg>`;
+    const parsed = parseSvgArtwork(svg);
+    const job = parsed.jobs[0];
+    expect(job?.kind).toBe('stroke');
+    if (job?.kind === 'stroke') {
+      expect(job.closed).toBe(true);
+      expect(job.repeat).toBe(2);
+    }
+  });
+
   it('читает плоский торец штриха', () => {
     const svg = `${SVG_HEADER}<line x1="0" y1="0" x2="10" y2="0" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt"/></svg>`;
     const parsed = parseSvgArtwork(svg);

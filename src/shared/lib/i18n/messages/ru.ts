@@ -270,6 +270,7 @@ export default {
     travelFeed: 'Скорость перемещения, мм/мин',
     invertY: 'Отражать по Y (SVG → станок)',
     invertYHint: 'Сохраняет ориентацию макета на станке с осью Y вверх.',
+    doublePinCircles: 'Рисовать круг пина дважды',
     startGcode: 'Стартовый G-code',
     endGcode: 'Конечный G-code',
     startEndHint:

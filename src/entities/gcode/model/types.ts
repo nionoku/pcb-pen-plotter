@@ -12,6 +12,8 @@ export interface GcodeSettings {
   drawFeedMmMin: number;
   /** Скорость холостых перемещений без рисования. */
   travelFeedMmMin: number;
+  /** Рисовать окружность отдельного пина дважды без подъёма маркера. */
+  doublePinCircles: boolean;
   invertY: boolean;
   /** Стартовый блок, который добавляется перед основными перемещениями. */
   startGcode: string;

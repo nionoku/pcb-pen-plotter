@@ -46,6 +46,31 @@ describe('generateGcode', () => {
     expect(result.code).toContain('draw=600 mm/min, travel=3000 mm/min');
   });
 
+  it('рисует повторяющийся круг дважды без подъёма маркера', () => {
+    const settings = {
+      ...createDefaultGcodeSettings(),
+      startGcode: '',
+      endGcode: '',
+      invertY: false,
+    };
+    const circle =
+      '<circle cx="10" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="0.4"/>';
+    const single = generateGcode(svgWith(circle), settings);
+    const repeated = generateGcode(
+      svgWith(`<g data-gcode-repeat="2">${circle}</g>`),
+      settings,
+    );
+    const lines = repeated.code.split('\n');
+    expect(lines.filter(line => line.startsWith('G1 Z'))).toHaveLength(1);
+    expect(lines.filter(line => line.startsWith('G0 X'))).toHaveLength(1);
+    expect(lines.filter(line => line.startsWith('G0 Z'))).toHaveLength(2);
+    expect(repeated.stats.passes).toBe(2);
+    expect(repeated.stats.drawLengthMm).toBeCloseTo(
+      single.stats.drawLengthMm * 2,
+      1,
+    );
+  });
+
   it('добавляет стартовый и конечный G-code вокруг проходов', () => {
     const svg = svgWith(
       '<path d="M5 5 L15 5" fill="none" stroke="currentColor" stroke-width="1"/>',

@@ -48,6 +48,8 @@ export interface StrokeJob {
   closed: boolean;
   widthMm: number;
   lineCap: StrokeLineCap;
+  /** Сколько раз пройти замкнутый контур без подъёма инструмента. */
+  repeat?: number;
 }
 
 export interface FillJob {
@@ -626,6 +628,14 @@ function extractSubpaths(
   return [];
 }
 
+function readRepeat(value: string | null, fallback: number): number {
+  if (value === null) {
+    return fallback;
+  }
+  const parsed = Number.parseInt(value, 10);
+  return Number.isInteger(parsed) && parsed > 1 ? parsed : 1;
+}
+
 function parseDocument(svg: string): XmlElement | null {
   try {
     const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
@@ -643,6 +653,7 @@ function walk(
   jobs: ToolpathJob[],
   warnings: string[],
   inheritedHidden: boolean,
+  inheritedRepeat: number,
 ): void {
   if (node.nodeType !== 1) {
     return;
@@ -655,6 +666,10 @@ function walk(
     inheritedHidden ||
     node.getAttribute('display') === 'none' ||
     node.getAttribute('visibility') === 'hidden';
+  const repeat = readRepeat(
+    node.getAttribute('data-gcode-repeat'),
+    inheritedRepeat,
+  );
   if (hidden) {
     return;
   }
@@ -703,6 +718,7 @@ function walk(
               closed: subpath.closed,
               widthMm: width,
               lineCap: localPaint.lineCap,
+              ...(repeat > 1 ? { repeat } : {}),
             });
           }
         }
@@ -714,7 +730,7 @@ function walk(
   for (let index = 0; index < node.childNodes.length; index += 1) {
     const child = node.childNodes[index];
     if (child) {
-      walk(child, localMatrix, localPaint, jobs, warnings, hidden);
+      walk(child, localMatrix, localPaint, jobs, warnings, hidden, repeat);
     }
   }
 }
@@ -758,7 +774,7 @@ export function parseSvgArtwork(svg: string): ParsedSvg {
   for (let index = 0; index < root.childNodes.length; index += 1) {
     const child = root.childNodes[index];
     if (child) {
-      walk(child, rootMatrix, rootPaint, jobs, warnings, false);
+      walk(child, rootMatrix, rootPaint, jobs, warnings, false, 1);
     }
   }
   return { widthMm, heightMm, jobs, warnings };

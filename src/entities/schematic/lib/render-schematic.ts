@@ -285,9 +285,12 @@ export function renderSchematicArtwork(
       renderComponentLayer(component, definition, componentLayers.silkscreen),
     );
   }
-  const pinParts = pins.flatMap(pin => {
+  const pinParts = pins.map(pin => {
     const markup = renderPin(pin, settings);
-    return options.repeatPinRings ? [markup, markup] : [markup];
+    const repeatsCircle =
+      options.repeatPinRings &&
+      getPinPadGeometry(pin, settings).holeDiameterMm > 0;
+    return repeatsCircle ? `<g data-gcode-repeat="2">${markup}</g>` : markup;
   });
   const layoutParts = [
     ...traces.map(trace => renderTrace(trace, settings, clipCircles)),

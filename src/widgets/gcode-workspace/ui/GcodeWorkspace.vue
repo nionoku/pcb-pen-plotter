@@ -75,6 +75,16 @@
                 {{ t('gcode.invertYHint') }}
               </p>
             </div>
+            <div class="field">
+              <label class="checkbox gcode-checkbox-option">
+                <input
+                  type="checkbox"
+                  :checked="schematic.gcode.doublePinCircles"
+                  @change="onDoublePinCirclesChange"
+                />
+                <span>{{ t('gcode.doublePinCircles') }}</span>
+              </label>
+            </div>
           </fieldset>
           <fieldset class="gcode-fieldset">
             <legend>{{ t('gcode.startGcode') }}</legend>
@@ -300,7 +310,7 @@ const generation = computed<GenerationOutcome>(() => {
     return {
       result: generateGcode(
         renderSchematicSvg(props.schematic, props.schematic.gcode.layers, {
-          repeatPinRings: true,
+          repeatPinRings: props.schematic.gcode.doublePinCircles,
         }),
         props.schematic.gcode,
       ),
@@ -345,6 +355,13 @@ function onEndGcodeInput(event: Event): void {
   const target = event.target;
   if (target instanceof HTMLTextAreaElement) {
     updateGcode({ endGcode: target.value });
+  }
+}
+
+function onDoublePinCirclesChange(event: Event): void {
+  const target = event.target;
+  if (target instanceof HTMLInputElement) {
+    updateGcode({ doublePinCircles: target.checked });
   }
 }
 

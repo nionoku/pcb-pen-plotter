@@ -320,18 +320,27 @@ describe('renderSchematicArtwork', () => {
     expect(parsed.jobs.filter(job => job.kind === 'fill').length).toBe(1);
   });
 
-  it('повторяет окружности пинов при подготовке SVG для G-code', () => {
+  it('помечает окружности пинов для повторения при подготовке SVG для G-code', () => {
     const schematic = createSchematic('Двойной пин');
     schematic.elements = [{ kind: 'pin', id: 'pin', x: 10, y: 10 }];
     const layers = { layout: true, silkscreen: false };
-    const single = parseSvgArtwork(renderSchematicSvg(schematic, layers));
-    const repeated = parseSvgArtwork(
-      renderSchematicSvg(schematic, layers, { repeatPinRings: true }),
+    const singleSvg = renderSchematicSvg(schematic, layers);
+    const repeatedSvg = renderSchematicSvg(schematic, layers, {
+      repeatPinRings: true,
+    });
+    const single = parseSvgArtwork(singleSvg).jobs.find(
+      job => job.kind === 'stroke',
     );
-    const circleCount = (parsed: ReturnType<typeof parseSvgArtwork>): number =>
-      parsed.jobs.filter(job => job.kind === 'stroke' && job.closed).length;
-    expect(circleCount(single)).toBe(1);
-    expect(circleCount(repeated)).toBe(2);
+    const repeated = parseSvgArtwork(repeatedSvg).jobs.find(
+      job => job.kind === 'stroke',
+    );
+    expect(repeatedSvg).toContain('data-gcode-repeat="2"');
+    expect(single?.kind).toBe('stroke');
+    expect(repeated?.kind).toBe('stroke');
+    if (single?.kind === 'stroke' && repeated?.kind === 'stroke') {
+      expect(single.repeat).toBeUndefined();
+      expect(repeated.repeat).toBe(2);
+    }
   });
 
   it('меняет диаметр отверстий площадок компонента по общей настройке', () => {

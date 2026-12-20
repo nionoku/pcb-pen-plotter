@@ -100,20 +100,25 @@ export function formatGcode(
       `G1 Z${formatCoordinate(zDown)} F${formatFeed(settings.drawFeedMmMin)}`,
     );
     let lastEmitted = start;
-    for (let index = 1; index < points.length; index += 1) {
-      const point = points[index] as Point;
-      const target = { x: point.x, y: machineY(point.y) };
-      lines.push(
-        `G1 X${formatCoordinate(target.x)} Y${formatCoordinate(target.y)}`,
-      );
-      drawLength += distance(lastEmitted, target);
-      lastEmitted = target;
+    const repeatCount = pass.closed
+      ? Math.max(1, Math.trunc(pass.repeat ?? 1))
+      : 1;
+    for (let repeat = 0; repeat < repeatCount; repeat += 1) {
+      for (let index = 1; index < points.length; index += 1) {
+        const point = points[index] as Point;
+        const target = { x: point.x, y: machineY(point.y) };
+        lines.push(
+          `G1 X${formatCoordinate(target.x)} Y${formatCoordinate(target.y)}`,
+        );
+        drawLength += distance(lastEmitted, target);
+        lastEmitted = target;
+      }
     }
     lines.push(
       `G0 Z${formatCoordinate(zUp)} F${formatFeed(settings.travelFeedMmMin)}`,
     );
     previousEnd = lastEmitted;
-    emittedPasses += 1;
+    emittedPasses += repeatCount;
   }
 
   if (emittedPasses === 0) {

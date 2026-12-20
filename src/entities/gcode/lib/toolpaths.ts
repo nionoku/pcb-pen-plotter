@@ -29,6 +29,7 @@ import type {
 export interface ToolpathPass {
   points: Point[];
   closed: boolean;
+  repeat?: number;
 }
 
 const SCALE = 10000;
@@ -288,13 +289,16 @@ export function collectPasses(
   const passes: ToolpathPass[] = [];
   for (const job of jobs) {
     if (isStrokeJob(job)) {
+      const generated = strokePasses(
+        job.points,
+        job.widthMm,
+        penWidthMm,
+        job.closed,
+        job.lineCap,
+      );
       passes.push(
-        ...strokePasses(
-          job.points,
-          job.widthMm,
-          penWidthMm,
-          job.closed,
-          job.lineCap,
+        ...generated.map(pass =>
+          job.repeat && job.repeat > 1 ? { ...pass, repeat: job.repeat } : pass,
         ),
       );
     } else if (isFillJob(job)) {

@@ -29,6 +29,7 @@ export const DEFAULT_GCODE_SETTINGS: Readonly<GcodeSettings> = {
   penUpZMm: 2,
   drawFeedMmMin: 800,
   travelFeedMmMin: 6000,
+  doublePinCircles: true,
   invertY: true,
   startGcode: DEFAULT_START_GCODE,
   endGcode: DEFAULT_END_GCODE,

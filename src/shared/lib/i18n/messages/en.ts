@@ -269,6 +269,7 @@ export default {
     travelFeed: 'Travel speed, mm/min',
     invertY: 'Mirror Y (SVG → machine)',
     invertYHint: 'Keeps the layout orientation on a Y-up machine.',
+    doublePinCircles: 'Draw pin circle twice',
     startGcode: 'Start G-code',
     endGcode: 'End G-code',
     startEndHint:
