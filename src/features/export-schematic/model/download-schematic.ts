@@ -19,7 +19,9 @@ export function downloadGcode(fileName: string, code: string): void {
 
 export function buildSchematicGcode(schematic: Schematic): string {
   return generateGcode(
-    renderSchematicSvg(schematic, schematic.gcode.layers),
+    renderSchematicSvg(schematic, schematic.gcode.layers, {
+      repeatPinRings: true,
+    }),
     schematic.gcode,
   ).code;
 }

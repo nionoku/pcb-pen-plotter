@@ -299,7 +299,9 @@ const generation = computed<GenerationOutcome>(() => {
   try {
     return {
       result: generateGcode(
-        renderSchematicSvg(props.schematic, props.schematic.gcode.layers),
+        renderSchematicSvg(props.schematic, props.schematic.gcode.layers, {
+          repeatPinRings: true,
+        }),
         props.schematic.gcode,
       ),
       error: null,

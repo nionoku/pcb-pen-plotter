@@ -320,6 +320,20 @@ describe('renderSchematicArtwork', () => {
     expect(parsed.jobs.filter(job => job.kind === 'fill').length).toBe(1);
   });
 
+  it('повторяет окружности пинов при подготовке SVG для G-code', () => {
+    const schematic = createSchematic('Двойной пин');
+    schematic.elements = [{ kind: 'pin', id: 'pin', x: 10, y: 10 }];
+    const layers = { layout: true, silkscreen: false };
+    const single = parseSvgArtwork(renderSchematicSvg(schematic, layers));
+    const repeated = parseSvgArtwork(
+      renderSchematicSvg(schematic, layers, { repeatPinRings: true }),
+    );
+    const circleCount = (parsed: ReturnType<typeof parseSvgArtwork>): number =>
+      parsed.jobs.filter(job => job.kind === 'stroke' && job.closed).length;
+    expect(circleCount(single)).toBe(1);
+    expect(circleCount(repeated)).toBe(2);
+  });
+
   it('меняет диаметр отверстий площадок компонента по общей настройке', () => {
     const schematic = createSchematic('Отверстия компонента');
     schematic.settings.pinHoleDiameterMm = 1;

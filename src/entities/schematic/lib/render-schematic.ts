@@ -233,6 +233,11 @@ function collectClipPads(schematic: Schematic): TraceConnectionPad[] {
   return pads;
 }
 
+export interface RenderSchematicOptions {
+  /** Повторить окружности отдельных пинов; используется при генерации G-code. */
+  repeatPinRings?: boolean;
+}
+
 /**
  * Внутренняя разметка SVG без корневого элемента и стилей. Используется
  * холстом редактора, который сам задаёт viewBox и масштаб.
@@ -240,6 +245,7 @@ function collectClipPads(schematic: Schematic): TraceConnectionPad[] {
 export function renderSchematicArtwork(
   schematic: Schematic,
   layers: SchematicLayerVisibility = ALL_SCHEMATIC_LAYERS_VISIBLE,
+  options: RenderSchematicOptions = {},
 ): string {
   const { settings } = schematic;
   const pins = schematic.elements.filter(
@@ -279,9 +285,13 @@ export function renderSchematicArtwork(
       renderComponentLayer(component, definition, componentLayers.silkscreen),
     );
   }
+  const pinParts = pins.flatMap(pin => {
+    const markup = renderPin(pin, settings);
+    return options.repeatPinRings ? [markup, markup] : [markup];
+  });
   const layoutParts = [
     ...traces.map(trace => renderTrace(trace, settings, clipCircles)),
-    ...pins.map(pin => renderPin(pin, settings)),
+    ...pinParts,
     ...dots.map(dot => renderDot(dot, settings)),
     ...componentLayoutParts,
   ].filter(Boolean);
@@ -310,13 +320,14 @@ const EXPORT_STYLE = [
 export function renderSchematicSvg(
   schematic: Schematic,
   layers: SchematicLayerVisibility = ALL_SCHEMATIC_LAYERS_VISIBLE,
+  options: RenderSchematicOptions = {},
 ): string {
   const width = formatSvgNumber(schematic.settings.widthMm);
   const height = formatSvgNumber(schematic.settings.heightMm);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}">`,
     `<style>${EXPORT_STYLE}</style>`,
-    renderSchematicArtwork(schematic, layers),
+    renderSchematicArtwork(schematic, layers, options),
     '</svg>',
   ].join('\n');
 }

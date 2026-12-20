@@ -136,7 +136,9 @@ export const useSchematicsStore = defineStore('schematics', () => {
       svg = renderSchematicSvg(schematic);
       try {
         gcode = generateGcode(
-          renderSchematicSvg(schematic, schematic.gcode.layers),
+          renderSchematicSvg(schematic, schematic.gcode.layers, {
+            repeatPinRings: true,
+          }),
           schematic.gcode,
         ).code;
       } catch (error) {
