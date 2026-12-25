@@ -28,6 +28,7 @@ const text: TextElement = {
   sizeMm: 2,
   rotationDeg: 0,
 };
+const referenceTextSettings = { ...settings, textSizeMm: 2 };
 
 describe('element dimensions', () => {
   it('использует общую ширину линии по умолчанию', () => {
@@ -38,21 +39,25 @@ describe('element dimensions', () => {
     expect(getTraceWidthMm({ ...trace, widthMm: 2.4 }, settings)).toBe(2.4);
   });
 
+  it('использует размер надписи 1.2 мм по умолчанию', () => {
+    expect(settings.textSizeMm).toBe(1.2);
+  });
+
   it('масштабирует толщину штриха надписи вместе с размером', () => {
-    expect(getTextStrokeWidthMm(text, settings)).toBeCloseTo(0.3);
-    expect(getTextStrokeWidthMm({ ...text, sizeMm: 4 }, settings)).toBeCloseTo(
-      0.6,
-    );
-    expect(getTextStrokeWidthMm({ ...text, sizeMm: 1 }, settings)).toBeCloseTo(
-      0.15,
-    );
+    expect(getTextStrokeWidthMm(text, referenceTextSettings)).toBeCloseTo(0.3);
+    expect(
+      getTextStrokeWidthMm({ ...text, sizeMm: 4 }, referenceTextSettings),
+    ).toBeCloseTo(0.6);
+    expect(
+      getTextStrokeWidthMm({ ...text, sizeMm: 1 }, referenceTextSettings),
+    ).toBeCloseTo(0.15);
   });
 
   it('учитывает общую ширину шелкографии для надписи', () => {
     expect(
       getTextStrokeWidthMm(
         { ...text, sizeMm: 4 },
-        { ...settings, silkWidthMm: 0.6 },
+        { ...referenceTextSettings, silkWidthMm: 0.6 },
       ),
     ).toBeCloseTo(1.2);
   });

@@ -115,6 +115,48 @@ describe('editor store component rotation', () => {
   });
 });
 
+describe('editor store component copy', () => {
+  it('создаёт копию компонента справа снизу и сохраняет историю', async () => {
+    setActivePinia(createPinia());
+    const schematics = useSchematicsStore();
+    await schematics.loadAll();
+    const created = await schematics.createNewSchematic('Копия компонента');
+    const editor = useEditorStore();
+    editor.activate(created.id);
+    editor.updateSettings({ gridMm: 2.54 });
+    editor.addElement({
+      kind: 'component',
+      id: 'component',
+      componentId: 'resistor-axial',
+      x: 19.2,
+      y: 8.8,
+      rotationDeg: 0,
+    });
+    editor.duplicateSelectedComponent();
+
+    const elements = schematics.getById(created.id)?.elements ?? [];
+    expect(elements).toHaveLength(2);
+    const copy = elements.find(
+      element => element.kind === 'component' && element.id !== 'component',
+    );
+    expect(copy).toMatchObject({
+      kind: 'component',
+      componentId: 'resistor-axial',
+      x: 33.5,
+      rotationDeg: 0,
+    });
+    if (copy?.kind === 'component') {
+      expect(copy.y).toBeCloseTo(13.74);
+    }
+    expect(copy?.id).toBeTruthy();
+    expect(editor.selectedId).toBe(copy?.id);
+    expect(editor.undoStack.length).toBeGreaterThan(0);
+
+    editor.undo();
+    expect(schematics.getById(created.id)?.elements).toHaveLength(1);
+  });
+});
+
 describe('editor store connections', () => {
   it('привязывает конец новой линии к пину и ведёт его за пином', async () => {
     setActivePinia(createPinia());

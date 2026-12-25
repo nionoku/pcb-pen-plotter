@@ -34,7 +34,7 @@ export function getTextStrokeWidthMm(
   text: TextElement,
   settings: SchematicSettings,
 ): number {
-  const referenceSize = settings.textSizeMm > 0 ? settings.textSizeMm : 2;
+  const referenceSize = settings.textSizeMm > 0 ? settings.textSizeMm : 1.2;
   const size = text.sizeMm > 0 ? text.sizeMm : referenceSize;
   return settings.silkWidthMm * (size / referenceSize);
 }

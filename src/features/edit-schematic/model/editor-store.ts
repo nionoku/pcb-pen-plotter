@@ -17,6 +17,7 @@ import {
   connectTargetsToTraces,
   connectTraceToTargets,
 } from '@/entities/schematic/model/trace-connections';
+import { createId } from '@/shared/lib/id';
 import type {
   ComponentElement,
   DotElement,
@@ -29,7 +30,11 @@ import type {
 
 import { distance } from '@/shared/lib/geometry';
 
-import { getSchematicBounds, translateElement } from './element-geometry';
+import {
+  getElementBounds,
+  getSchematicBounds,
+  translateElement,
+} from './element-geometry';
 import { snapToGrid } from './snapping';
 
 export type EditorTool =
@@ -302,6 +307,29 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     }
   }
 
+  function duplicateSelectedComponent(): void {
+    const selected = selectedElement.value;
+    const schematic = activeSchematic.value;
+    if (!selected || selected.kind !== 'component' || !schematic) {
+      return;
+    }
+    const originalBounds = getElementBounds(selected, schematic);
+    if (!originalBounds) {
+      return;
+    }
+    const copy: ComponentElement = { ...selected, id: createId() };
+    const copyBounds = getElementBounds(copy, schematic);
+    if (!copyBounds) {
+      return;
+    }
+    const gap = Math.max(0, schematic.settings.gridMm);
+    const dx = originalBounds.maxX + gap - copyBounds.minX;
+    const dy = originalBounds.maxY + gap - copyBounds.minY;
+    const moved = translateElement(copy, dx, dy);
+    commitElements(elements => [...elements, moved]);
+    selectedId.value = moved.id;
+  }
+
   function rotatedElement(
     element: SchematicElement,
     rotationDeg: number,
@@ -461,6 +489,7 @@ export const useEditorStore = defineStore('schematic-editor', () => {
     removeElement,
     replaceElement,
     deleteSelected,
+    duplicateSelectedComponent,
     rotateSelected,
     placeSchematicInCenter,
     alignSelectedTrace,

@@ -137,6 +137,18 @@
           {{ t('editor.inspector.align') }}
         </button>
         <button
+          v-if="selected.kind === 'component'"
+          type="button"
+          class="button-link"
+          @click="editor.duplicateSelectedComponent()"
+        >
+          <AppIcon
+            name="duplicate"
+            :size="16"
+          />
+          {{ t('editor.inspector.copy') }}
+        </button>
+        <button
           type="button"
           class="button-link button-link--danger"
           @click="editor.deleteSelected()"

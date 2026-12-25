@@ -26,7 +26,7 @@ export const DEFAULT_SCHEMATIC_SETTINGS: Readonly<SchematicSettings> = {
   pinHoleDiameterMm: 0.8,
   silkWidthMm: 0.3,
   chamferMm: 0,
-  textSizeMm: 2,
+  textSizeMm: 1.2,
   snapToGrid: true,
 };
 

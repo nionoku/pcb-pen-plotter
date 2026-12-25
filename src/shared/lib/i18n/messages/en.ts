@@ -152,6 +152,7 @@ export default {
       rotate45: 'Rotate 45°',
       align: 'Align',
       alignMirror: 'Align mirrored',
+      copy: 'Copy',
       delete: 'Delete',
       empty: 'Select an element on the canvas to edit its properties.',
       kinds: {
